@@ -89,4 +89,4 @@ public sealed class Validate : IStep { }
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.0](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.0/ContactOwners)

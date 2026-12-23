@@ -137,4 +137,4 @@ public sealed class Counter : DataItem<int>
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.0/ContactOwners)

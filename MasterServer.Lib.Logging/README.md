@@ -63,3 +63,7 @@ public sealed class Reader
 - **没有输出**。检查是否已绑定实际工厂、工厂是否配置输出目标、类别和级别是否被过滤。`LogProvider.Factory` 可用于检查当前工厂。
 - **切换工厂后仍写旧文件**。通过 `LogProvider.CreateLogger` 创建的记录器才会跟随切换。从旧的 `ILoggerFactory` 直接取得的实例仍归原工厂管理。新工厂生效后，旧工厂仍由创建者负责关闭。
 - **多个组件各自配置日志**。`LogProvider` 在同一进程中共享绑定。建议应用入口统一管理，组件只创建记录器。
+
+---
+
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.0](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.0/ContactOwners)

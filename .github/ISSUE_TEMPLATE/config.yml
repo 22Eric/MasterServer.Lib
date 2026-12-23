@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 私下报告安全问题
+    url: https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.0/ContactOwners
+    about: 登录 NuGet 后向包所有者发送不含敏感数据的摘要。请勿在 Issue 中披露漏洞。
+  - name: 查阅示例和使用说明
+    url: https://github.com/22Eric/MasterServer.Lib/blob/main/samples/README.md
+    about: 查看模拟采样、XML 绑定和离线运行步骤。

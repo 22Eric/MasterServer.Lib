@@ -1,0 +1,44 @@
+name: 功能或文档建议
+description: 说明实际需求、现有限制和期望的改善。
+title: "[建议] "
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        涉及安全风险请转到[私下报告渠道](https://github.com/22Eric/MasterServer.Lib/blob/main/SECURITY.md)。
+        请使用虚构点位和模拟数据，移除客户点表、真实地址、证书、账号、密钥及原始日志。不要在生产设备上复现。
+  - type: input
+    id: package
+    attributes:
+      label: 包名和版本
+      description: 使用源码时填写提交号。涉及多个包时请一并列出。
+      placeholder: MasterServer.Lib.Plc.S7Net 2.2.0
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景与当前限制
+      description: 说明希望完成的任务以及目前的替代做法。文档建议请附对应章节。
+    validations:
+      required: true
+  - type: textarea
+    id: outcome
+    attributes:
+      label: 期望结果与验收方式
+      description: 举例说明改进后的行为，以及如何离线验证。
+    validations:
+      required: true
+  - type: textarea
+    id: compatibility
+    attributes:
+      label: 兼容性影响
+      description: 是否影响旧接口、默认值、XML 文件或其他协议？
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 提交前检查
+      options:
+        - label: 我已移除敏感信息，确认内容不涉及未披露的安全问题。
+          required: true

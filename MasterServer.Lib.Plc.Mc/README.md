@@ -156,3 +156,7 @@ dotnet run -- --watch
 - 检查布尔返回值并处理通信异常。超时或失败时可能已有部分数据生效，先读回核对，再决定是否重试。
 - 超时时先对照设备的帧类型、端口、TCP/UDP 和编码模式。IsConnected() 只反映当前会话状态，设备是否能响应要用实际读取验证。
 - XML 提示类型未知时，核对 `Installer.Install("Mc")`、`xsi:type` 的大小写以及实际安装的包。泛型 `short` 对应 `Int16`，`float` 对应 `Single`，`bool` 对应 `Boolean`。
+
+---
+
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.0/ContactOwners)

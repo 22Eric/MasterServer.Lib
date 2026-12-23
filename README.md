@@ -21,7 +21,29 @@ dotnet run --project samples/PlcConfig -- S7Net
 - 按设备选择 [Modbus TCP](MasterServer.Lib.Plc.Modbus/README.md)、[Modbus RTU](MasterServer.Lib.Plc.ModbusRtu/README.md)、[三菱 MC](MasterServer.Lib.Plc.Mc/README.md) 或 [西门子 S7](MasterServer.Lib.Plc.S7Net/README.md)。接入现场前请在隔离环境中验证地址和写入范围。
 - [依赖注入](MasterServer.Lib.Ioc/README.md)、[日志抽象](MasterServer.Lib.Logging/README.md)、[NLog](MasterServer.Lib.Logging.NLog/README.md) 和[工具库](MasterServer.Lib.Utils/README.md)可独立使用。
 
-各指南中的安装命令指向已发布版本。这里不包含 OPC 驱动、现场配置、旧浏览器。
+## 维护范围
+
+下表列出本仓库维护的九个包。点击包名查看 NuGet 稳定版，点击用途打开使用指南。源码主分支可能包含未发布的改动。
+
+| NuGet 包 | 发布版本 | 使用指南 |
+| --- | --- | --- |
+| [MasterServer.Lib.Plc](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.0) | 2.2.0 | [点位、连接与轮询](MasterServer.Lib.Plc/README.md) |
+| [MasterServer.Lib.Plc.Modbus](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.0) | 2.2.0 | [Modbus TCP](MasterServer.Lib.Plc.Modbus/README.md) |
+| [MasterServer.Lib.Plc.ModbusRtu](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.2.0) | 2.2.0 | [Modbus RTU](MasterServer.Lib.Plc.ModbusRtu/README.md) |
+| [MasterServer.Lib.Plc.Mc](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.0) | 2.2.0 | [三菱 MC](MasterServer.Lib.Plc.Mc/README.md) |
+| [MasterServer.Lib.Plc.S7Net](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.2.0) | 2.2.0 | [西门子 S7](MasterServer.Lib.Plc.S7Net/README.md) |
+| [MasterServer.Lib.Ioc](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.0) | 2.1.0 | [依赖注入](MasterServer.Lib.Ioc/README.md) |
+| [MasterServer.Lib.Logging](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.0) | 2.1.0 | [日志抽象](MasterServer.Lib.Logging/README.md) |
+| [MasterServer.Lib.Logging.NLog](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.0) | 2.1.0 | [NLog 集成](MasterServer.Lib.Logging.NLog/README.md) |
+| [MasterServer.Lib.Utils](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.0) | 2.1.0 | [工具方法](MasterServer.Lib.Utils/README.md) |
+
+[MasterServer.Lib.Plc.Opc 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Opc/2.2.0) 是暂停发布的历史包，不在上述维护范围内。本仓库不提供 OPC 实现、旧浏览器或现场部署配置。
+
+## 获取帮助和反馈
+
+- 使用问题请先查看[离线示例](samples/README.md)。可访问仓库的用户可通过 [Issue 表单](https://github.com/22Eric/MasterServer.Lib/issues/new/choose) 报告缺陷或提出建议。
+- 安全问题请按[安全报告指南](SECURITY.md)私下报告。无法访问 GitHub 时可从对应包页面选择 **Contact owners** 联系包所有者。
+- 项目由 [dengjianhua](https://github.com/22Eric) 个人维护，按可用时间处理。优先处理安全、数据正确性和兼容性问题，没有固定发版周期或现场支持承诺。
 
 ## 开发与维护
 
