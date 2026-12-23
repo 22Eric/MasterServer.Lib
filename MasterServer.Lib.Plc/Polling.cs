@@ -1,0 +1,142 @@
+using System;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
+using System.Threading;
+using System.Threading.Tasks;
+
+namespace MasterServer.Lib.Plc
+{
+    /// <summary>一次轮询的结果。失败时 Value 无效，点位保留上次成功的值。</summary>
+    public sealed class PollingSample<T>
+    {
+        internal PollingSample(T value, Exception error)
+        {
+            Value = value;
+            Error = error;
+            Timestamp = DateTimeOffset.UtcNow;
+        }
+
+        public T Value { get; }
+        public Exception Error { get; }
+        public bool IsGood => Error == null;
+        public DateTimeOffset Timestamp { get; }
+    }
+
+    internal sealed class Polling<T>
+    {
+        private readonly Subject<bool> _quality = new Subject<bool>();
+        private readonly Subject<PollingSample<T>> _samples = new Subject<PollingSample<T>>();
+        private readonly object _gate = new object();
+        private CancellationTokenSource _current;
+        private Task _tail = Task.CompletedTask;
+        private bool _disposed;
+
+        // Keep the virtual ReadAsync entry point, but stage built-in reads until cancellation is checked.
+        private static readonly AsyncLocal<Polling<T>> Reader = new AsyncLocal<Polling<T>>();
+        public bool IsSampling => Reader.Value == this;
+        public IObservable<bool> QualityChanged => _quality.DistinctUntilChanged();
+        public IObservable<PollingSample<T>> Samples => _samples.AsObservable();
+        public bool IsRunning { get { lock (_gate) return _current != null; } }
+
+        public void Start(TimeSpan interval, Func<Task<T>> read, Action<T> publish, Action<Exception> report)
+        {
+            if (interval.TotalMilliseconds < 1 || interval.TotalMilliseconds > int.MaxValue)
+                throw new ArgumentOutOfRangeException(nameof(interval));
+
+            lock (_gate)
+            {
+                if (_disposed) throw new ObjectDisposedException(nameof(Polling<T>));
+                _current?.Cancel();
+                var source = _current = new CancellationTokenSource();
+                var previous = _tail;
+                _tail = Task.Run(async () =>
+                {
+                    // A user-provided error callback may have faulted the previous cycle.
+                    try { await previous.ConfigureAwait(false); }
+                    catch (Exception ex) { System.Diagnostics.Trace.TraceError(ex.ToString()); }
+                    await RunAsync(source, interval, read, publish, report).ConfigureAwait(false);
+                });
+            }
+        }
+
+        private async Task RunAsync(CancellationTokenSource source, TimeSpan interval,
+            Func<Task<T>> read, Action<T> publish, Action<Exception> report)
+        {
+            var token = source.Token;
+            try
+            {
+                while (!token.IsCancellationRequested)
+                {
+                    T value = default(T);
+                    Exception error = null;
+                    Reader.Value = this;
+                    try { value = await read().ConfigureAwait(false); }
+                    catch (Exception ex) { error = ex; }
+                    finally { Reader.Value = null; }
+
+                    if (token.IsCancellationRequested) break;
+                    try { _quality.OnNext(error == null); }
+                    catch (Exception ex) { report(ex); }
+                    if (token.IsCancellationRequested) break;
+                    try
+                    {
+                        if (_samples.HasObservers)
+                        {
+                            var snapshot = value is Array array ? (T)(object)array.Clone() : value;
+                            _samples.OnNext(new PollingSample<T>(snapshot, error));
+                        }
+                    }
+                    catch (Exception ex) { report(ex); }
+                    if (token.IsCancellationRequested) break;
+                    if (error != null) report(error);
+                    else
+                    {
+                        try { publish(value); }
+                        catch (Exception ex) { report(ex); }
+                    }
+                    await Task.Delay(interval, token).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException) when (token.IsCancellationRequested) { }
+            finally
+            {
+                lock (_gate)
+                {
+                    if (_current == source) _current = null;
+                    source.Dispose();
+                }
+            }
+        }
+
+        public Task StopAsync()
+        {
+            lock (_gate)
+            {
+                _current?.Cancel();
+                _current = null;
+                return _tail;
+            }
+        }
+
+        public void Dispose(Action release)
+        {
+            lock (_gate)
+            {
+                if (_disposed) return;
+                _disposed = true;
+                _tail = ReleaseAsync(StopAsync(), release);
+            }
+        }
+
+        private async Task ReleaseAsync(Task stopped, Action release)
+        {
+            try { await stopped.ConfigureAwait(false); }
+            finally
+            {
+                _quality.Dispose();
+                _samples.Dispose();
+                release();
+            }
+        }
+    }
+}

@@ -1,0 +1,140 @@
+# MasterServer.Lib.Plc
+
+**PLC 点位、连接与轮询 · 2.2.0 · .NET Standard 2.0**
+
+本包提供各协议共用的配置、单点、数组、采样和连接生命周期。下方示例在内存中模拟一次通信故障，无需设备。连接真实设备时直接安装对应驱动，NuGet 会自动带入本包。
+
+## 安装
+
+以下示例使用 .NET 8 SDK 和控制台模板的隐式 using。已有项目可跳过前两条命令。
+
+```bash
+dotnet new console -n PlcDemo -f net8.0
+cd PlcDemo
+dotnet add package MasterServer.Lib.Plc --version 2.2.0
+```
+
+## 连设备时选哪个包
+
+在项目目录中按下表选择协议包，版本统一使用 `2.2.0`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
+
+| 设备 | NuGet 包 | 连接类型 | XML 模块名 |
+| --- | --- | --- | --- |
+| Modbus TCP | MasterServer.Lib.Plc.Modbus | ModbusConnectInfo | Modbus |
+| Modbus RTU 串口 | MasterServer.Lib.Plc.ModbusRtu | ModbusRtuConnectInfo | ModbusRtu |
+| 三菱 MC | MasterServer.Lib.Plc.Mc | McConnectInfo | Mc |
+| OPC UA（仅历史包，暂停发布） | MasterServer.Lib.Plc.Opc | OpcConnectionInfo | Opc |
+| 西门子 S7 | MasterServer.Lib.Plc.S7Net | S7ConnectInfo | S7Net |
+
+## 第一次运行
+
+用下面的内容替换 `Program.cs`，执行 `dotnet run`。第一行应为 `手动读取 1`。随后会看到一次模拟超时，缓存仍为 1，下一轮恢复并输出 3。程序在收到恢复样本后自行退出。
+
+```csharp
+using MasterServer.Lib.Plc;
+
+var line = new Line
+{
+    Connection = new() { new DemoConnection { Id = "local" } },
+    Count = new Counter { Name = "Count", ConnectionId = "local" }
+};
+line.InitializeArrayNodes();
+using var count = line.Count;
+var recovered = new TaskCompletionSource<bool>(
+    TaskCreationOptions.RunContinuationsAsynchronously);
+
+try
+{
+    if (count.TryRead(out var first))
+        Console.WriteLine($"手动读取 {first}");
+
+    using var samples = count.Samples.Subscribe(sample =>
+    {
+        if (!sample.IsGood)
+        {
+            Console.WriteLine($"{sample.Error.Message}，缓存仍为 {count.Data}");
+            return;
+        }
+        Console.WriteLine($"{sample.Timestamp:O} 采样值 {sample.Value}");
+        recovered.TrySetResult(true);
+    });
+    count.StartPolling(TimeSpan.FromMilliseconds(200));
+    await recovered.Task.WaitAsync(TimeSpan.FromSeconds(5));
+}
+finally
+{
+    await line.StopAsync();
+}
+
+public sealed class Line : BasePlcConfig
+{
+    public DataItem<int> Count { get; set; } = null!;
+}
+
+public sealed class DemoConnection : ConnectInfo
+{
+    public override bool IsConnected() => true;
+}
+
+public sealed class Counter : DataItem<int>
+{
+    private int value;
+    public override int Read(ConnectInfo conn)
+    {
+        if (++value == 2) throw new TimeoutException("模拟超时");
+        return CacheRead(value);
+    }
+}
+```
+
+## 把模拟点换成实际点位
+
+1. 在 `Line` 中声明公开的 `DataItem<T>` 或 `ArrayNode<T>` 属性。创建对象时用具体驱动类型。例如安装 Modbus 驱动后，`Count` 可赋值为 `new ModbusItem<int> { Addr = "0" }`，连接改用配置好 IP、端口和站号的 `ModbusConnectInfo`。同时引入 `MasterServer.Lib.Plc.Modbus` 命名空间。
+2. 也可以在应用启动时调用 `Installer.Install("Modbus")`。按表中模块名逐个加载需要的驱动，用 `new XmlSerializer(typeof(Line), Installer.ExtraXmlTypes.Distinct().ToArray())` 反序列化。根元素与配置类同名，点位元素与属性同名，`xsi:type` 指明具体类型，如 `ModbusItemOfInt32`。
+3. 调用 `line.InitializeArrayNodes()`。它同时绑定单点和数组。单连接可省略 `ConnectionId`，多连接必须有非空、唯一的 `Id`，每个顶层点位和数组通过大小写一致的 `ConnectionId` 选择同协议的连接。
+4. 数组用 `DataItems` 列表定义顺序和长度。每个子项会获得从 0 开始的 `Index`。为子项设置唯一的 `Name`，读完整个数组后可用 `array["A"].Data` 访问缓存。子项不能切换到其他连接。
+
+## 如何判断读写成功
+
+| 需要 | 调用方式 | 注意事项 |
+| --- | --- | --- |
+| 读取一次 | `point.TryRead(out var value)` | 返回 false 时忽略 value。绑定错误可能在查找连接时直接抛出 |
+| 指定连接读取 | `point.TryRead(connection, out var value)` | 显式传入匹配协议的连接，可独立于配置使用 |
+| 异步读取 | `await point.ReadAsync()` | 失败抛异常。内置实现将同步读取移到工作线程 |
+| 写入 | `point.Write(value)` 或 `array.Write(values)` | 检查返回值和异常，先确认地址可写。超时后先读回核实，避免重复执行 |
+| 查看缓存 | `point.Data` | 不触发通信。初始值和上次成功值都不能单独证明设备当前在线 |
+
+保留的 `Read()` 和 `Read(connection)` 在部分驱动失败时可能返回默认值。业务上需要区分 0、false 与通信故障时，使用 `TryRead`、`ReadAsync` 或轮询样本。
+
+## 选择轮询事件并关闭连接
+
+- `Samples` 在每轮发布结果，`Timestamp` 为 UTC 时间。先看 `IsGood`，成功时直接用 `Value`，失败时看 `Error`。通知先于本轮缓存提交，回调内的 `Data` 可能还是前一轮的值。
+- `PollingQualityChanged` 在首次收到结果和好坏状态切换时通知。`DataChanged` 仅在轮询发现有效值变化时通知，初值与默认值相同可能没有事件。直接读取不会触发这些轮询事件。
+- 数组的 `DataChanged` 提供 `NewArray` 完整快照和 `ChangedIndexes`、`OldValues`、`ChangedValues`。按相同位置配对这三个变更列表。
+- 每个点位的轮询串行执行，一轮完成后再等待指定间隔。订阅回调应尽快返回。需在回调中停止时调用 `StopPolling()`，不要同步等待当前回调结束。
+- 在回调外用 `await point.StopPollingAsync()` 等待在途采集结束。关闭配置时用 `await line.StopAsync()` 等待各节点停止并断开连接。释放订阅与节点，独立使用的连接由调用方执行 `connection.Disconnect()`。
+- `TimeOut` 单位为毫秒，默认 5000。`ReConnectSeconds` 单位为秒，默认 1。复用连接实例，失败后由后续操作触发重连。若需要记录故障，可让应用通过 `MasterServer.Lib.Logging.LogProvider` 接入自己的日志工厂。
+
+## 从旧版升级到 2.2.0
+
+- 同步升级核心库和已使用的驱动。已有单连接 XML 可以继续省略 `ConnectionId`。多个连接时要逐个指定，例如下面的 XML 片段把 `Count` 绑定到第二台设备。显式传入连接的读写重载仍使用调用方指定的实例。
+
+```xml
+<Line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Connection xsi:type="ModbusConnectInfo">
+    <Id>line-a</Id><Address>192.0.2.10</Address><Port>502</Port><SlaveId>1</SlaveId>
+  </Connection>
+  <Connection xsi:type="ModbusConnectInfo">
+    <Id>line-b</Id><Address>192.0.2.11</Address><Port>502</Port><SlaveId>1</SlaveId>
+  </Connection>
+  <Count xsi:type="ModbusItemOfInt32" Addr="0" ConnectionId="line-b" />
+</Line>
+```
+
+- 同一 `ConnectInfo` 实例的内置驱动读写会串行执行。不同实例即使 Id 相同也不共享会话。直接使用 `Connect` 返回的 SDK 客户端时要自行协调访问。替换整个配置前，先等待旧配置的 `StopAsync()` 完成。
+- 停止轮询会丢弃仍在读取的结果，必须等同步设备 I/O 返回或超时才能完成关闭。自定义驱动可像上面的 `Counter` 一样返回 `CacheRead(value)`。如果旧版 `Read` 吞掉了异常，请重写 `ReadChecked`，在失败时抛出异常。
+- Modbus 的大端多字值按高字在前处理。升级后用已知值核对数组和 double 的字序。Modbus、MC、S7 支持写入非空数组前缀，OPC UA 要求完整数组。
+
+---
+
+维护者 [dengjianhua](https://github.com/22Eric)

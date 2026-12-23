@@ -1,0 +1,36 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>netstandard2.0</TargetFramework>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <VersionPrefix>2.2.0</VersionPrefix>
+    <!--版本号-->
+    <AssemblyName>MasterServer.Lib.Plc.Modbus</AssemblyName>
+    <Authors>dengjianhua</Authors>
+    <Description>基于 NModbus 的 Modbus TCP 驱动，支持线圈和保持寄存器读写。</Description>
+    <PackageReleaseNotes>按设备控制 TCP 连接、重试与释放，分块传输串行执行，停用驱动自动重发。</PackageReleaseNotes>
+
+    <Deterministic>true</Deterministic>
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <!-- 调试符号支持 -->
+    <EmbedAllSources>true</EmbedAllSources>
+    <DebugType>embedded</DebugType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+	  <ProjectReference Include="..\MasterServer.Lib.Plc\MasterServer.Lib.Plc.csproj" />
+	  <PackageReference Include="NModbus" Version="3.0.83" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Update="README.md">
+	    <Pack>True</Pack>
+	    <PackagePath>\</PackagePath>
+	  </None>
+	</ItemGroup>
+
+</Project>

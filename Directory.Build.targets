@@ -1,0 +1,13 @@
+<Project>
+  <!-- Applies to both builds and explicit pack, including GeneratePackageOnBuild=false. -->
+  <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('MasterServer.Lib.')) And '$(IsPackable)' != 'false'">
+    <IncludeDistributionNotices>true</IncludeDistributionNotices>
+    <PackageLicenseFile Condition="'$(PackageLicenseFile)' == ''">LICENSE</PackageLicenseFile>
+    <RepositoryType>git</RepositoryType>
+    <PackageProjectUrl Condition="'$(RepositoryUrl)' != ''">$(RepositoryUrl)</PackageProjectUrl>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(IncludeDistributionNotices)' == 'true'">
+    <None Include="$(MSBuildThisFileDirectory)LICENSE;$(MSBuildThisFileDirectory)THIRD-PARTY-NOTICES.md"
+          Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

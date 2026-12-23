@@ -1,0 +1,38 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <!--<TargetFramework>netstandard2.0</TargetFramework>-->
+	  <TargetFramework>netstandard2.0</TargetFramework>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <VersionPrefix>2.2.0</VersionPrefix>
+    <!--版本号-->
+    <AssemblyName>MasterServer.Lib.Plc.ModbusRtu</AssemblyName>
+    <Authors>dengjianhua</Authors>
+    <Description>基于 NModbus.Serial 的 Modbus RTU 串口驱动，支持线圈和保持寄存器读写。</Description>
+    <PackageReleaseNotes>新增串口参数校验和会话释放，分块传输串行执行，停用驱动自动重发。</PackageReleaseNotes>
+
+    <Deterministic>true</Deterministic>
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <!-- 调试符号支持 -->
+    <EmbedAllSources>true</EmbedAllSources>
+    <DebugType>embedded</DebugType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MasterServer.Lib.Plc.Tests" />
+    <ProjectReference Include="..\MasterServer.Lib.Plc.Modbus\MasterServer.Lib.Plc.Modbus.csproj" />
+    <PackageReference Include="NModbus.Serial" Version="3.0.83" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+</Project>

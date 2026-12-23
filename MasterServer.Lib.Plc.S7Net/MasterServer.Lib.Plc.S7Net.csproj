@@ -1,0 +1,39 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>netstandard2.0</TargetFramework>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <VersionPrefix>2.2.0</VersionPrefix>
+    <!--版本号-->
+    <AssemblyName>MasterServer.Lib.Plc.S7Net</AssemblyName>
+    <Authors>dengjianhua</Authors>
+    <Description>基于 S7netplus 的西门子 S7 PLC 驱动，支持单点和数组读写。</Description>
+    <PackageReleaseNotes>按设备管理会话、连接失败重试和资源释放，读写与断开互斥。</PackageReleaseNotes>
+    
+    <!-- 确定性编译配置 -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    
+    <!-- 调试符号支持 -->
+    <EmbedAllSources>true</EmbedAllSources>
+    <DebugType>embedded</DebugType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<ProjectReference Include="..\MasterServer.Lib.Plc\MasterServer.Lib.Plc.csproj" />
+		<PackageReference Include="S7netplus" Version="0.20.0" />
+	</ItemGroup>
+
+	<ItemGroup>
+	  <None Update="README.md">
+	    <Pack>True</Pack>
+	    <PackagePath>\</PackagePath>
+	  </None>
+	</ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MasterServer.Lib.Plc.Tests" />
+  </ItemGroup>
+</Project>

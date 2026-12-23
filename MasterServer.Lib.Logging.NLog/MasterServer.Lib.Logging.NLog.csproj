@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>netstandard2.0</TargetFramework>
+    <PackageId>MasterServer.Lib.Logging.NLog</PackageId>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <!--版本号-->
+    <VersionPrefix>2.1.0</VersionPrefix>
+    <Description>支持依赖注入及独立初始化的 NLog 日志配置。</Description>
+    <PackageReleaseNotes>支持重新初始化，关闭时排空队列并释放自建日志工厂。</PackageReleaseNotes>
+    <AssemblyName>MasterServer.Lib.Logging.NLog</AssemblyName>
+    <Authors>dengjianhua</Authors>
+
+    <!-- 确定性编译配置 -->
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+
+    <!-- 调试符号支持 -->
+    <EmbedAllSources>true</EmbedAllSources>
+    <DebugType>embedded</DebugType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    
+    
+   
+     
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MasterServer.Lib.Logging\MasterServer.Lib.Logging.csproj" />
+    <PackageReference Include="NLog.Extensions.Logging" Version="6.1.2" />
+    <PackageReference Include="Microsoft.Extensions.DependencyInjection.Abstractions" Version="10.0.7" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+</Project>

@@ -1,0 +1,42 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<TargetFramework>netstandard2.0</TargetFramework>
+    <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <VersionPrefix>2.2.0</VersionPrefix>
+    <!--版本号-->
+    <AssemblyName>MasterServer.Lib.Plc</AssemblyName>
+    <Authors>dengjianhua</Authors>
+    <Description>PLC 通信基础库，提供 XML 点位配置、单点和数组读写接口以及数据变化订阅。</Description>
+    <PackageReleaseNotes>新增 ConnectionId、多设备会话隔离、Samples、StopPollingAsync 和配置级 StopAsync。多连接配置必须为点位指定 ConnectionId。</PackageReleaseNotes>
+
+    <Deterministic>true</Deterministic>
+    <DeterministicSourcePaths>true</DeterministicSourcePaths>
+    <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
+    <IncludeSourceRevisionInInformationalVersion>false</IncludeSourceRevisionInInformationalVersion>
+    
+    <!-- 调试符号支持 -->
+    <EmbedAllSources>true</EmbedAllSources>
+    <DebugType>embedded</DebugType>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+	</PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="MasterServer.Lib.Plc.Tests" />
+    <InternalsVisibleTo Include="MasterServer.Lib.Plc.Modbus" />
+    <InternalsVisibleTo Include="MasterServer.Lib.Plc.ModbusRtu" />
+    <InternalsVisibleTo Include="MasterServer.Lib.Plc.Mc" />
+    <InternalsVisibleTo Include="MasterServer.Lib.Plc.Opc" />
+    <InternalsVisibleTo Include="MasterServer.Lib.Plc.S7Net" />
+    <ProjectReference Include="..\MasterServer.Lib.Logging\MasterServer.Lib.Logging.csproj" />
+    <PackageReference Include="System.Reactive" Version="6.1.0" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Update="README.md">
+      <Pack>True</Pack>
+      <PackagePath>\</PackagePath>
+    </None>
+  </ItemGroup>
+
+</Project>

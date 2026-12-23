@@ -1,0 +1,24 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="17.12.0" />
+    <PackageReference Include="MSTest.TestAdapter" Version="3.6.4" />
+    <PackageReference Include="MSTest.TestFramework" Version="3.6.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\MasterServer.Lib.Ioc\MasterServer.Lib.Ioc.csproj" />
+    <ProjectReference Include="..\MasterServer.Lib.Logging.NLog\MasterServer.Lib.Logging.NLog.csproj" />
+    <ProjectReference Include="..\MasterServer.Lib.Utils\MasterServer.Lib.Utils.csproj" />
+    <ProjectReference Include="..\MasterServer.Lib.Plc\MasterServer.Lib.Plc.csproj" />
+    <ProjectReference Include="..\MasterServer.Lib.Plc.Modbus\MasterServer.Lib.Plc.Modbus.csproj" />
+    <ProjectReference Include="..\MasterServer.Lib.Plc.ModbusRtu\MasterServer.Lib.Plc.ModbusRtu.csproj" />
+    <ProjectReference Include="..\MasterServer.Lib.Plc.S7Net\MasterServer.Lib.Plc.S7Net.csproj" />
+    <ProjectReference Include="..\MasterServer.Lib.Plc.Mc\MasterServer.Lib.Plc.Mc.csproj" />
+  </ItemGroup>
+</Project>
