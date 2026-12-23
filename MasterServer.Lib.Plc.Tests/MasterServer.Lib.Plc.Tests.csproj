@@ -11,7 +11,7 @@
     <PackageReference Include="MSTest.TestAdapter" Version="3.6.4" />
     <PackageReference Include="MSTest.TestFramework" Version="3.6.4" />
   </ItemGroup>
-  <ItemGroup>
+  <ItemGroup Condition="'$(PlcPackageVersion)' == ''">
     <ProjectReference Include="..\MasterServer.Lib.Ioc\MasterServer.Lib.Ioc.csproj" />
     <ProjectReference Include="..\MasterServer.Lib.Logging.NLog\MasterServer.Lib.Logging.NLog.csproj" />
     <ProjectReference Include="..\MasterServer.Lib.Utils\MasterServer.Lib.Utils.csproj" />
@@ -20,5 +20,13 @@
     <ProjectReference Include="..\MasterServer.Lib.Plc.ModbusRtu\MasterServer.Lib.Plc.ModbusRtu.csproj" />
     <ProjectReference Include="..\MasterServer.Lib.Plc.S7Net\MasterServer.Lib.Plc.S7Net.csproj" />
     <ProjectReference Include="..\MasterServer.Lib.Plc.Mc\MasterServer.Lib.Plc.Mc.csproj" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PlcPackageVersion)' != ''">
+    <PackageReference Include="MasterServer.Lib.Ioc" Version="[$(InfrastructureVersion)]" />
+    <PackageReference Include="MasterServer.Lib.Logging.NLog" Version="[$(InfrastructureVersion)]" />
+    <PackageReference Include="MasterServer.Lib.Utils" Version="[$(InfrastructureVersion)]" />
+    <PackageReference Include="MasterServer.Lib.Plc.ModbusRtu" Version="[$(PlcPackageVersion)]" />
+    <PackageReference Include="MasterServer.Lib.Plc.S7Net" Version="[$(PlcPackageVersion)]" />
+    <PackageReference Include="MasterServer.Lib.Plc.Mc" Version="[$(PlcPackageVersion)]" />
   </ItemGroup>
 </Project>

@@ -1,0 +1,52 @@
+name: Verify NuGet release candidates
+
+on:
+  workflow_dispatch:
+    inputs:
+      package_group:
+        description: Package group to verify
+        type: choice
+        options: [plc, infrastructure]
+        required: true
+      publish_version:
+        description: Leave empty. Publishing is disabled.
+        type: string
+        required: false
+        default: ""
+
+permissions: {}
+
+jobs:
+  verify:
+    if: github.repository == '22Eric/MasterServer.Lib' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - name: Reject publication requests
+        env:
+          REQUESTED_VERSION: ${{ inputs.publish_version }}
+        run: test -z "$REQUESTED_VERSION"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
+        with:
+          dotnet-version: '8.0.x'
+      - name: Verify both dependency modes and export one group
+        env:
+          GROUP: ${{ inputs.package_group }}
+        run: |
+          set -euo pipefail
+          case "$GROUP" in
+            plc) python3 eng/verify_plc.py --release release ;;
+            infrastructure) python3 eng/verify_plc.py --infrastructure-release release ;;
+            *) exit 1 ;;
+          esac
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: verified-${{ inputs.package_group }}
+          path: release/*.nupkg
+          if-no-files-found: error
+          retention-days: 1

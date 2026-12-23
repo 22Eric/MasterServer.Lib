@@ -1,4 +1,5 @@
 <Project>
+  <Import Project="eng/scope.props" />
   <!-- Applies to both builds and explicit pack, including GeneratePackageOnBuild=false. -->
   <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('MasterServer.Lib.')) And '$(IsPackable)' != 'false'">
     <IncludeDistributionNotices>true</IncludeDistributionNotices>

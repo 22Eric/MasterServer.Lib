@@ -34,7 +34,7 @@ public class UtilityTests
     [TestMethod]
     public void AesGcmRejectsInvalidInputAndDoesNotReuseNonce()
     {
-        const string key = "0123456789abcdef";
+        var key = Convert.ToHexString(RandomNumberGenerator.GetBytes(8));
         var first = EncryptUtils.AesGcmEncrypt("hello", key);
         var second = EncryptUtils.AesGcmEncrypt("hello", key);
         Assert.AreNotEqual(first, second);

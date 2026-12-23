@@ -1,0 +1,7 @@
+# Review the build and verification chain as well as library sources.
+* @22Eric
+/.github/ @22Eric
+/eng/ @22Eric
+*.csproj @22Eric
+*.props @22Eric
+*.targets @22Eric
