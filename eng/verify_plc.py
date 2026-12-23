@@ -16,12 +16,10 @@ CORE = "MasterServer.Lib.Plc"
 TESTS = CORE + ".Tests"
 SCOPE = ET.parse(ROOT / "eng/scope.props")
 REPOSITORY = SCOPE.findtext(".//RepositoryUrl")
-PRIVATE_TESTS = SCOPE.findtext(".//IncludePrivateTests") == "true"
-DRIVERS = ("Modbus", "ModbusRtu", "Mc", "S7Net") + (("Opc",) if PRIVATE_TESTS else ())
-PROTOCOLS = ("MC", "ModbusTcp", "ModbusRtu", "OPCUA", "S7") if PRIVATE_TESTS else ()
+DRIVERS = ("Modbus", "ModbusRtu", "Mc", "S7Net")
 PLC_PACKAGES = [CORE, *(f"{CORE}.{driver}" for driver in DRIVERS)]
-PRIVATE_OPC = CORE + ".Opc"
-RELEASE_PLC = [CORE, CORE + ".Modbus", CORE + ".ModbusRtu", CORE + ".Mc", CORE + ".S7Net"]
+RELEASE_PLC = PLC_PACKAGES
+SAMPLES = ("PlcSimulation", "PlcConfig")
 LOGGING = "MasterServer.Lib.Logging"
 INFRASTRUCTURE = [LOGGING, "MasterServer.Lib.Ioc", LOGGING + ".NLog", "MasterServer.Lib.Utils"]
 PACKAGES = PLC_PACKAGES + INFRASTRUCTURE
@@ -74,7 +72,12 @@ def check_graph(artifacts, project, kind, feed):
     print(project, internal, flush=True)
     if any(value != kind for value in internal.values()):
         raise SystemExit(f"{project}: mixed source and package dependencies")
-    for name in PACKAGES:
+    required = PACKAGES if project == TESTS else [CORE, LOGGING]
+    if project == "PlcConfig":
+        required = PLC_PACKAGES + [LOGGING]
+    if set(internal) != {f"{name}/{package_version(name)}" for name in required}:
+        raise SystemExit(f"{project}: unexpected internal dependency graph")
+    for name in required:
         version = package_version(name)
         key = f"{name}/{version}"
         if key not in internal:
@@ -95,7 +98,7 @@ def check_graph(artifacts, project, kind, feed):
 
 
 def check_materials(archive, name, metadata, commit):
-    license_file = "PRIVATE-OPC.txt" if name == PRIVATE_OPC else "LICENSE"
+    license_file = "LICENSE"
     license_node = metadata.find("{*}license")
     repo = metadata.find("{*}repository")
     if (license_node is None or license_node.get("type") != "file" or license_node.text != license_file
@@ -107,8 +110,6 @@ def check_materials(archive, name, metadata, commit):
         raise SystemExit(f"Invalid license, attribution or repository metadata: {name}")
     docs = {"LICENSE": ROOT / "LICENSE", "THIRD-PARTY-NOTICES.md": ROOT / "THIRD-PARTY-NOTICES.md",
             "README.md": ROOT / name / "README.md"}
-    if name == PRIVATE_OPC:
-        docs[license_file] = ROOT / name / license_file
     expected = {*docs, "_rels/.rels", "[Content_Types].xml", f"{name}.nuspec", assembly_path(name)}
     files = archive.namelist()
     extra = set(files) - expected
@@ -118,15 +119,14 @@ def check_materials(archive, name, metadata, commit):
     for filename, path in docs.items():
         if archive.read(filename) != path.read_bytes():
             raise SystemExit(f"Changed package document: {name}/{filename}")
-    if name != PRIVATE_OPC:
-        notices = archive.read("THIRD-PARTY-NOTICES.md").decode("utf-8")
-        for dep in metadata.findall(".//{*}dependency"):
-            package = dep.get("id")
-            if package.startswith("MasterServer.Lib."):
-                if package not in RELEASE_PLC + INFRASTRUCTURE:
-                    raise SystemExit(f"Private dependency: {name}/{package}")
-            elif f"/packages/{package}/{dep.get('version')})" not in notices:
-                raise SystemExit(f"Missing dependency notice: {name}/{package}")
+    notices = archive.read("THIRD-PARTY-NOTICES.md").decode("utf-8")
+    for dep in metadata.findall(".//{*}dependency"):
+        package = dep.get("id")
+        if package.startswith("MasterServer.Lib."):
+            if package not in RELEASE_PLC + INFRASTRUCTURE:
+                raise SystemExit(f"Private dependency: {name}/{package}")
+        elif f"/packages/{package}/{dep.get('version')})" not in notices:
+            raise SystemExit(f"Missing dependency notice: {name}/{package}")
 
 
 def check_packages(source, feed, commit):
@@ -154,12 +154,10 @@ def verify(work, kind, local_source, commit):
     source = kind == "project"
     artifacts = work / kind
     feed = work / "feed"
-    example = "Test" if source else "Test使用Nuget依赖"
     dependencies = str(local_source) if local_source else NUGET
     options = ["-c", "Release", f"-p:ArtifactsPath={artifacts}", "-m:1", "--disable-build-servers"]
     if source:
-        options.extend([f"-p:RepositoryCommit={commit}", f"-p:RepositoryUrl={REPOSITORY}",
-                        f"-p:VerifyPrivateOpc={PRIVATE_TESTS}"])
+        options.extend([f"-p:RepositoryCommit={commit}", f"-p:RepositoryUrl={REPOSITORY}"])
     else:
         # Never resolve a same-version release from the user's global package folder.
         config = work / "NuGet.Config"
@@ -170,9 +168,9 @@ def verify(work, kind, local_source, commit):
     if local_source:
         options.append("-p:NuGetAudit=false")
 
-    for project in ((TESTS, example) if PRIVATE_TESTS else (TESTS,)):
+    for project in (TESTS, *SAMPLES):
         restore = ["--source", dependencies] if source else []
-        dotnet("build", project, *options, *restore)
+        dotnet("build", project if project == TESTS else f"samples/{project}", *options, *restore)
         check_graph(artifacts, project, kind, feed)
 
     dotnet("test", TESTS, *options, "--no-build", "--no-restore",
@@ -181,21 +179,11 @@ def verify(work, kind, local_source, commit):
     if not results or any(result.get("outcome") != "Passed" for result in results):
         raise SystemExit(f"{kind}: missing, skipped or failed tests")
 
-    for protocol in PROTOCOLS:
-        dotnet(artifacts / "bin" / example / "release" / f"{example}.dll", protocol)
+    binaries = artifacts / "bin"
+    dotnet(binaries / "PlcSimulation/release/PlcSimulation.dll")
+    for module in DRIVERS:
+        dotnet(binaries / "PlcConfig/release/PlcConfig.dll", module)
     return sorted(result.attrib["testName"] for result in results)
-
-
-def check_published_logging(work, dependency_source):
-    # Restore the published logging dependency in isolation before submitting the PLC group.
-    project = work / "CheckLogging.csproj"
-    project.write_text(f"""<Project Sdk="Microsoft.NET.Sdk">
-  <PropertyGroup><TargetFramework>net8.0</TargetFramework></PropertyGroup>
-  <ItemGroup><PackageDownload Include="{LOGGING}" Version="[{INFRA_VERSION}]" /></ItemGroup>
-</Project>""", encoding="utf-8")
-    print(f"Checking availability of {LOGGING} {INFRA_VERSION} before PLC publication", flush=True)
-    dotnet("restore", project, "--source", dependency_source or NUGET, "--packages", work / "published",
-           "--no-http-cache", "--disable-build-servers", "-p:NuGetAudit=false", "-m:1")
 
 
 def main():
@@ -203,6 +191,7 @@ def main():
     parser.add_argument("--dependency-source", type=Path, help="Local folder with all non-PLC dependencies")
     parser.add_argument("--release", type=Path, help="New directory for the five eligible PLC packages")
     parser.add_argument("--infrastructure-release", type=Path, help="New directory for verified infrastructure packages")
+    parser.add_argument("--published-source", type=Path, help="Also test exact versions from a local folder of released nupkg files")
     args = parser.parse_args()
     local_source = args.dependency_source.resolve(strict=True) if args.dependency_source else None
     version = PLC_VERSION
@@ -221,8 +210,6 @@ def main():
     scratch.mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=scratch, prefix="verify-") as temp:
         work = Path(temp)
-        if os.getenv("REQUESTED_VERSION"):
-            check_published_logging(work, local_source)
         tests = verify(work, "project", local_source, commit)
         check_packages(work / "project", work / "feed", commit)
         restore = ["--source", local_source, "-p:NuGetAudit=false"] if local_source else []
@@ -232,13 +219,23 @@ def main():
                  for name in RELEASE_PLC + INFRASTRUCTURE))
         if tests != verify(work, "package", local_source, commit):
             raise SystemExit("Test cases differ between source and NuGet")
+        if args.published_source:
+            baseline = work / "published"
+            feed = baseline / "feed"
+            feed.mkdir(parents=True)
+            for name in PACKAGES:
+                filename = f"{name}.{package_version(name)}.nupkg"
+                shutil.copyfile(args.published_source / filename, feed / filename)
+            if tests != verify(baseline, "package", local_source, commit):
+                raise SystemExit("Test cases differ for released packages")
+            print("Published package baseline passed.")
         for destination, names in ((args.release, RELEASE_PLC), (args.infrastructure_release, INFRASTRUCTURE)):
             if destination:
                 destination.mkdir(parents=True)
                 for name in names:
                     package = work / "feed" / f"{name}.{package_version(name)}.nupkg"
                     shutil.copyfile(package, destination / package.name)
-        print(f"PLC {version}, infrastructure {INFRA_VERSION}: {len(tests)} tests and {len(PROTOCOLS)} configurations passed in both modes.")
+        print(f"PLC {version}, infrastructure {INFRA_VERSION}: {len(tests)} tests, one simulation and {len(DRIVERS)} configurations passed in both modes.")
 
 
 if __name__ == "__main__":

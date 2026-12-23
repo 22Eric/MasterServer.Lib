@@ -1,0 +1,17 @@
+<Line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Connection xsi:type="McConnectInfo">
+    <Id>line1</Id>
+    <Address>127.0.0.1</Address>
+    <Port>6000</Port>
+    <RequestFrame>E3</RequestFrame>
+    <IsAscii>false</IsAscii>
+    <IsUdp>false</IsUdp>
+    <TimeOut>5000</TimeOut>
+    <ReConnectSeconds>2</ReConnectSeconds>
+  </Connection>
+  <Speed xsi:type="McItemOfInt16" Name="Speed" Addr = "D200" />
+  <Counts xsi:type="McArrayOfInt16" Addr = "D210">
+    <DataItem Name="A" />
+    <DataItem Name="B" />
+  </Counts>
+</Line>

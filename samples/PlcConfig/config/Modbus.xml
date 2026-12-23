@@ -1,0 +1,16 @@
+<Line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Connection xsi:type="ModbusConnectInfo">
+    <Id>line1</Id>
+    <Address>127.0.0.1</Address>
+    <Port>502</Port>
+    <SlaveId>1</SlaveId>
+    <Endian>0</Endian>
+    <TimeOut>5000</TimeOut>
+    <ReConnectSeconds>2</ReConnectSeconds>
+  </Connection>
+  <Speed xsi:type="ModbusItemOfInt16" Name="Speed" Addr = "0" />
+  <Counts xsi:type="ModbusArrayOfInt16" Addr = "10">
+    <DataItem Name="A" />
+    <DataItem Name="B" />
+  </Counts>
+</Line>

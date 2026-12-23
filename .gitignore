@@ -5,3 +5,4 @@ TestResults/
 *.user
 *.nupkg
 __pycache__/
+artifacts/

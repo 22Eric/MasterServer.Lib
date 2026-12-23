@@ -1,0 +1,19 @@
+<Line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Connection xsi:type="ModbusRtuConnectInfo">
+    <Id>line1</Id>
+    <PortName>COM3</PortName>
+    <BaudRate>19200</BaudRate>
+    <DataBits>8</DataBits>
+    <Parity>None</Parity>
+    <StopBits>One</StopBits>
+    <SlaveId>1</SlaveId>
+    <Endian>0</Endian>
+    <TimeOut>5000</TimeOut>
+    <ReConnectSeconds>2</ReConnectSeconds>
+  </Connection>
+  <Speed xsi:type="ModbusItemOfInt16" Name="Speed" Addr = "0" />
+  <Counts xsi:type="ModbusArrayOfInt16" Addr = "10">
+    <DataItem Name="A" />
+    <DataItem Name="B" />
+  </Counts>
+</Line>

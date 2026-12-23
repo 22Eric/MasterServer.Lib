@@ -1,0 +1,17 @@
+<Line xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+  <Connection xsi:type="S7ConnectInfo">
+    <Id>line1</Id>
+    <Address>127.0.0.1</Address>
+    <Port>102</Port>
+    <CpuType>S71200</CpuType>
+    <Rack>0</Rack>
+    <Slot>1</Slot>
+    <TimeOut>5000</TimeOut>
+    <ReConnectSeconds>2</ReConnectSeconds>
+  </Connection>
+  <Speed xsi:type="S7ItemOfInt16" Name="Speed" Addr = "2" />
+  <Counts xsi:type="S7ArrayOfInt16" Addr = "10">
+    <DataItem Name="A" />
+    <DataItem Name="B" />
+  </Counts>
+</Line>

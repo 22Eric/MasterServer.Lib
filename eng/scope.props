@@ -1,6 +1,5 @@
 <Project>
   <PropertyGroup>
     <RepositoryUrl>https://github.com/22Eric/MasterServer.Lib</RepositoryUrl>
-    <IncludePrivateTests>false</IncludePrivateTests>
   </PropertyGroup>
 </Project>

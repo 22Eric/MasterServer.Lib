@@ -1,14 +1,19 @@
 # MasterServer.Lib
 
-一组 .NET 自动化类库。私有候选源码包含九个库，保留了 AutomationLib 的原始署名。这个快照用于复核和离线测试，未发布新版本。
+MasterServer.Lib 是一组用于 .NET 自动化应用的类库。本仓库是九个包的主维护仓库，包含 PLC 点位与轮询、四种协议驱动、依赖注入、日志和工具库。
 
-## 运行
+**当前发布基线**　PLC 2.2.0，基础库 2.1.0。仓库迁移和示例改进尚未发布。详见 [NuGet 版本对照](docs/NUGET-BASELINE.md)。
 
-安装 .NET 8 SDK 后，在根目录执行以下命令。首次还原需要可用的 NuGet 源。测试使用模拟数据、临时文件和本机回环，无需连接 PLC。
+## 快速开始
+
+使用 Visual Studio 打开 [MasterServer.Lib.sln](MasterServer.Lib.sln)，或安装 .NET 8 SDK 和运行时后在仓库根目录执行以下命令。首次还原需要可用的 NuGet 源。
 
 ```bash
-dotnet test MasterServer.Lib.Plc.Tests -c Release
+dotnet run --project samples/PlcSimulation
+dotnet run --project samples/PlcConfig -- S7Net
 ```
+
+第一条命令展示读取 1、模拟超时和恢复到 3。第二条加载 S7 点位和数组。两者均不连接设备。其他协议、运行方式和使用正式 NuGet 包的方法见[示例指南](samples/README.md)。
 
 ## 使用指南
 
@@ -18,10 +23,10 @@ dotnet test MasterServer.Lib.Plc.Tests -c Release
 
 各指南中的安装命令指向已发布版本。这里不包含 OPC 驱动、现场配置、旧浏览器。
 
-## 验证候选包
+## 开发与维护
 
-使用 Git、Python 3.9+、.NET 8 SDK 和运行时执行 `python eng/verify_plc.py`。脚本以项目引用和隔离的本地 NuGet 源各运行一次测试，核对九个包的源码、依赖和许可材料。候选包中的项目链接指向此私有库，只有获授权的用户可访问。
-
-手动工作流 `publish-nuget.yml` 只支持在 main 上留空版本号，按 `infrastructure` 或 `plc` 验证四个或五个包。产物保留一天。当前工作流没有发布权限，不会登录 NuGet。
+- [架构与维护计划](ARCHITECTURE.md)记录依赖关系、已知问题与后续验收标准。
+- [贡献与验证指南](CONTRIBUTING.md)说明如何运行解决方案、测试源码和隔离的 NuGet 包。当前工作流只做验证，不发布。
+- PLC 核心库与驱动面向 .NET Standard 2.0，基础库中 Utils 面向 .NET Standard 2.1，其余面向 .NET Standard 2.0。
 
 原作者 xingbinggong，后续修改 dengjianhua。参见 [MIT 全文](LICENSE)与[第三方声明](THIRD-PARTY-NOTICES.md)。
