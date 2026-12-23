@@ -50,7 +50,7 @@ dotnet run --project samples/PlcConfig -- S7Net
 本项目按 [MIT 许可证](LICENSE) 开源。适用范围、验证依据和限制见[开源验收记录](docs/OPEN-SOURCE-REVIEW.md)。
 
 - [架构与维护计划](ARCHITECTURE.md)记录依赖关系、已知问题与后续验收标准。
-- [贡献与验证指南](CONTRIBUTING.md)说明如何运行解决方案、测试源码和隔离的 NuGet 包。当前工作流只做验证，不发布。
+- [贡献与验证指南](CONTRIBUTING.md)说明如何运行解决方案、测试源码和隔离的 NuGet 包。手动工作流默认仅验证，正式发布需另选发布模式并指定版本。
 - PLC 核心库与驱动面向 .NET Standard 2.0，基础库中 Utils 面向 .NET Standard 2.1，其余面向 .NET Standard 2.0。
 
 原作者 xingbinggong，后续修改 dengjianhua。参见 [MIT 全文](LICENSE)与[第三方声明](THIRD-PARTY-NOTICES.md)。

@@ -1,52 +1,116 @@
-name: Verify NuGet release candidates
+name: NuGet Trusted Publishing
 
 on:
   workflow_dispatch:
     inputs:
+      operation:
+        description: Verify packages, test login only, or publish a new version
+        type: choice
+        options: [verify, verify-auth, publish]
+        required: true
+        default: verify
       package_group:
-        description: Package group to verify
+        description: Package group
         type: choice
         options: [plc, infrastructure]
         required: true
+        default: plc
       publish_version:
-        description: Leave empty. Publishing is disabled.
+        description: Only for publish. Leave empty for both verification modes.
         type: string
         required: false
         default: ""
 
 permissions: {}
 
+concurrency:
+  group: nuget-release
+  cancel-in-progress: false
+
 jobs:
   verify:
-    if: github.repository == '22Eric/MasterServer.Lib' && github.ref == 'refs/heads/main'
+    if: github.repository == '22Eric/MasterServer.Lib' && github.repository_id == '1508142715' && github.ref == 'refs/heads/main' && github.ref_protected
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
       contents: read
     steps:
-      - name: Reject publication requests
-        env:
-          REQUESTED_VERSION: ${{ inputs.publish_version }}
-        run: test -z "$REQUESTED_VERSION"
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           persist-credentials: false
       - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73
         with:
           dotnet-version: '8.0.x'
-      - name: Verify both dependency modes and export one group
+      - name: Check request and test both dependency modes
         env:
+          MODE: ${{ inputs.operation }}
           GROUP: ${{ inputs.package_group }}
+          VERSION: ${{ inputs.publish_version }}
         run: |
           set -euo pipefail
-          case "$GROUP" in
-            plc) python3 eng/verify_plc.py --release release ;;
-            infrastructure) python3 eng/verify_plc.py --infrastructure-release release ;;
-            *) exit 1 ;;
-          esac
+          python3 -m unittest discover -s eng
+          python3 eng/release.py "$MODE" "$GROUP" "$VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-${{ inputs.package_group }}
           path: release/*.nupkg
           if-no-files-found: error
           retention-days: 1
+
+  verify-auth:
+    needs: verify
+    if: inputs.operation == 'verify-auth' && inputs.publish_version == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
+        id: login
+        with:
+          user: Eric222
+      - name: Confirm OIDC exchange without uploading packages
+        env:
+          RECEIVED: ${{ steps.login.outputs.NUGET_API_KEY != '' }}
+        run: test "$RECEIVED" = true
+
+  publish:
+    needs: verify
+    if: inputs.operation == 'publish' && inputs.publish_version != '' && github.ref == 'refs/heads/main' && github.ref_protected
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: nuget
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: verified-${{ inputs.package_group }}
+          path: release
+          digest-mismatch: error
+      - uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
+        id: login
+        with:
+          user: Eric222
+      - name: Push only the verified group in dependency order
+        env:
+          GROUP: ${{ inputs.package_group }}
+          VERSION: ${{ inputs.publish_version }}
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          case "$GROUP" in
+            infrastructure) ids=(Logging Ioc Logging.NLog Utils) ;;
+            plc) ids=(Plc Plc.Modbus Plc.ModbusRtu Plc.Mc Plc.S7Net) ;;
+            *) exit 1 ;;
+          esac
+          for id in "${ids[@]}"; do
+            test -f "release/MasterServer.Lib.$id.$VERSION.nupkg"
+          done
+          for id in "${ids[@]}"; do
+            dotnet nuget push "release/MasterServer.Lib.$id.$VERSION.nupkg" \
+              --source https://api.nuget.org/v3/index.json \
+              --api-key "$NUGET_API_KEY" --no-symbols --skip-duplicate
+          done

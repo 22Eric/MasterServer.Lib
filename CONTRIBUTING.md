@@ -32,6 +32,14 @@ python eng/verify_plc.py
 
 ## 自动化与发布边界
 
-[自动检查](.github/workflows/verify-plc.yml)用于 main 推送和同库 PR。[手动工作流](.github/workflows/publish-nuget.yml)只接受 main 的空版本验证。基础库组四个包，PLC 组五个包。Actions 固定完整提交，更新前同步核对仓库的允许清单。
+[自动检查](.github/workflows/verify-plc.yml)用于 main 推送和同库 PR，不获取发布凭据。[手动工作流](.github/workflows/publish-nuget.yml)只接受本仓库受保护的 main 分支。先选包组，再选择操作。
 
-当前没有发布任务。未来启用发布前需单独核实分支保护、Trusted Publishing 绑定和包范围，评审权限与许可，再使用新版本号。先处理 Logging 与其依赖者，再按核心库、驱动的顺序验证，Modbus 先于 ModbusRtu。仓库可见性和发布授权单独决定。
+| operation | publish_version | 行为 |
+| --- | --- | --- |
+| `verify`（默认） | 留空 | 双模式测试、检查包集合并保留一天的 Actions 产物，不登录 NuGet |
+| `verify-auth` | 留空 | 同上，另在独立作业验证 OIDC 换证，只判断是否成功，不下载或推送产物 |
+| `publish` | 指定准确的新版本 | 仅在明确授权发布后使用。测试通过后获取本次产物，核对摘要，登录并依次上传指定组 |
+
+基础库组 `infrastructure` 依次处理 Logging、Ioc、Logging.NLog 和 Utils。PLC 组 `plc` 检查 NuGet.org 上对应 Logging 版本后，依次处理 Plc、Modbus、ModbusRtu、Mc、S7Net。OPC 不在清单内。版本以项目 VersionPrefix 为准，必须使用新的三段式稳定版本号。重复版本会跳过，部分失败时先核查线上包再重试。
+
+`nuget` 环境只允许 main 分支。NuGet 策略须绑定本仓库、`publish-nuget.yml` 和该环境，并限定九个已维护包。仅登录验证及正式发布作业具有 `id-token: write`，不检出源码。通过固定提交的 NuGet/login 获取短期凭据，不把密钥存入代码、日志或仓库设置。更新动作时同步核对允许清单。登录验证不能证明某次包上传一定获准。
