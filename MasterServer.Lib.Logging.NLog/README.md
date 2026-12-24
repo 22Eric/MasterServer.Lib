@@ -4,6 +4,8 @@
 
 安装后可直接使用默认的控制台、每日普通日志和错误日志，也可以加载自己的 NLog 配置。下面两种启动方式任选一种。
 
+未发布源码采用 NLog.Extensions.Logging 6.1.4 和 Microsoft.Extensions.DependencyInjection.Abstractions 10.0.16。
+
 ## 安装
 
 以下示例使用 .NET 8 SDK 和控制台模板的隐式 using。已有项目可跳过前两条命令。

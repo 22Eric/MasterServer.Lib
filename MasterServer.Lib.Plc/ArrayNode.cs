@@ -2,6 +2,7 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
+using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
 using System.Reactive.Linq;
@@ -19,6 +20,7 @@ namespace MasterServer.Lib.Plc
         private readonly Polling<T[]> _polling = new Polling<T[]>();
         private static readonly ILogger Logger = LogProvider.CreateLogger<ArrayNode<T>>();
         private T[] _lastData = new T[0];
+        private volatile Thread _pollUpdateThread;
 
         public DataItem<T> this[string name]
         {
@@ -119,6 +121,11 @@ namespace MasterServer.Lib.Plc
 
         void IPlcNode.Bind(BasePlcConfig config, string propertyName)
         {
+            if (DataItems == null || DataItems.Count == 0)
+                throw new InvalidOperationException($"数组 {propertyName}.DataItems 至少需要一个 DataItem。");
+            int missing = DataItems.FindIndex(item => item == null);
+            if (missing >= 0)
+                throw new InvalidOperationException($"数组 {propertyName}.DataItems[{missing}] 不能为空。");
             if (ConnectionType != null && !HasAddress)
                 throw new InvalidOperationException($"数组 {propertyName} 缺少地址 Addr。");
             if (config.Connection?.Count > 0 || !string.IsNullOrWhiteSpace(ConnectionId))
@@ -253,8 +260,12 @@ namespace MasterServer.Lib.Plc
         /// <param name="newData"></param>
         protected virtual void OnDataReceived(T[] newData)
         {
-            // Commit the complete snapshot before invoking either child or parent observers.
-            UpdateDataItems(newData);
+            // Notifications describe the sample, even if a newer read owns a child cache.
+            // Preserve the virtual hook. Only this call uses the poll's order, not
+            // concurrent reads or reads from the child/parent notification callbacks.
+            _pollUpdateThread = Thread.CurrentThread;
+            try { UpdateDataItems(newData); }
+            finally { _pollUpdateThread = null; }
             if (ArraysEqual(_lastData, newData)) return;
             var change = CreateArrayChangeInfo(_lastData, newData);
             _lastData = change.NewArray.ToArray();
@@ -291,9 +302,11 @@ namespace MasterServer.Lib.Plc
         protected virtual void UpdateDataItems(T[] data)
         {
             if (DataItems == null || data == null) return;
+            long order = _pollUpdateThread == Thread.CurrentThread ? _polling.PublicationOrder : 0;
+            if (order == 0) order = CacheOrder.Next();
             foreach (var item in DataItems)
                 if (item.Index >= 0 && item.Index < data.Length)
-                    item.Data = data[item.Index];
+                    item.CommitData(data[item.Index], order);
         }
 
         /// <summary>

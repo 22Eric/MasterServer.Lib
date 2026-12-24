@@ -8,6 +8,19 @@ namespace MasterServer.Lib.Plc.Tests.Infrastructure;
 [TestClass]
 public class UtilityTests
 {
+    [TestMethod]
+    public void BCryptAcceptsExistingAndNewHashes()
+    {
+        // Synthetic test fixture generated with BCrypt.Net-Next 4.1.0.
+        const string input = "fixture-温度-42";
+        const string legacy = "$2a$04$s6n7UAz9C9SvPx/9u9rNi.INrNkRlYK28jTubx/FGCXlR5HHA.MRi";
+        Assert.IsTrue(EncryptUtils.VerifyPassword(input, legacy));
+        Assert.IsFalse(EncryptUtils.VerifyPassword(input + "x", legacy));
+        var current = EncryptUtils.HashPassword(input, 4);
+        Assert.IsTrue(EncryptUtils.VerifyPassword(input, current));
+        Assert.IsFalse(EncryptUtils.VerifyPassword(input + "x", current));
+    }
+
     [DataTestMethod]
     [DataRow("", "1234567890123456")]
     [DataRow("温度 25 °C 🔧", "123456789012345678901234")]

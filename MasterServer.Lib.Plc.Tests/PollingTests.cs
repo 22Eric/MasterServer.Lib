@@ -54,6 +54,25 @@ public class PollingTests
     }
 
     [TestMethod]
+    public async Task InFlightReadCannotReplaceNewerCacheAndNextPollCanRefreshIt()
+    {
+        using var item = new ControlledItem();
+        item.StartPolling(TimeSpan.FromMilliseconds(1));
+        var first = await item.NextRead();
+        item.Data = 42;
+        first.SetResult(1);
+        var next = await item.NextRead();
+        var afterFirst = item.Data;
+        next.SetResult(1);
+        var last = await item.NextRead();
+        var stopped = item.StopPollingAsync();
+        last.SetResult(3);
+        await stopped.WaitAsync(TimeSpan.FromSeconds(5));
+        Assert.AreEqual(42, afterFirst);
+        Assert.AreEqual(1, item.Data);
+    }
+
+    [TestMethod]
     public async Task ConcurrentRestartsWaitForOldReadAndDiscardItsResult()
     {
         using var item = new ControlledItem();

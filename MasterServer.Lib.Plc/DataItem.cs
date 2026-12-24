@@ -20,6 +20,9 @@ namespace MasterServer.Lib.Plc
 
         private readonly Polling<T> _polling = new Polling<T>();
         private T _lastData;
+        private readonly object _cacheGate = new object();
+        private T _data;
+        private long _cacheOrder;
         private static readonly ILogger Logger = LogProvider.CreateLogger<DataItem<T>>();
 
         public DataItem()
@@ -70,7 +73,21 @@ namespace MasterServer.Lib.Plc
         /// 数据内容
         /// </summary>
         [XmlIgnore]
-        public T Data { get; set; }
+        public T Data
+        {
+            get { lock (_cacheGate) return _data; }
+            set => CommitData(value, CacheOrder.Next());
+        }
+
+        internal void CommitData(T value, long order)
+        {
+            lock (_cacheGate)
+            {
+                if (order < _cacheOrder) return;
+                _data = value;
+                _cacheOrder = order;
+            }
+        }
 
         /// <summary>
         /// 扩展信息
@@ -233,7 +250,8 @@ namespace MasterServer.Lib.Plc
         /// <param name="newData"></param>
         protected virtual void OnDataReceived(T newData)
         {
-            Data = newData;
+            long order = _polling.PublicationOrder;
+            CommitData(newData, order == 0 ? CacheOrder.Next() : order);
             NotifyIfChanged(newData);
         }
 

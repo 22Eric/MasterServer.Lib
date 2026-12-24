@@ -6,11 +6,11 @@
 
 | 使用方 | 直接依赖与版本 | 作者或版权方 | 许可依据 |
 | --- | --- | --- | --- |
-| Ioc | [Autofac.Extensions.DependencyInjection 11.0.0](https://www.nuget.org/packages/Autofac.Extensions.DependencyInjection/11.0.0)、[Autofac.Extras.DynamicProxy 7.1.0](https://www.nuget.org/packages/Autofac.Extras.DynamicProxy/7.1.0) | Autofac Contributors | MIT |
-| Ioc | [Microsoft.Extensions.DependencyInjection 10.0.7](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/10.0.7) | Microsoft Corporation | MIT |
-| Logging | [Microsoft.Extensions.Logging.Abstractions 10.0.7](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/10.0.7) | Microsoft Corporation | MIT |
-| Logging.NLog | [NLog.Extensions.Logging 6.1.2](https://www.nuget.org/packages/NLog.Extensions.Logging/6.1.2) | NLog Project、Julian Verdurmen | BSD-2-Clause |
-| Logging.NLog | [Microsoft.Extensions.DependencyInjection.Abstractions 10.0.7](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.7) | Microsoft Corporation | MIT |
+| Ioc | [Autofac.Extensions.DependencyInjection 11.0.3](https://www.nuget.org/packages/Autofac.Extensions.DependencyInjection/11.0.3)、[Autofac.Extras.DynamicProxy 7.1.0](https://www.nuget.org/packages/Autofac.Extras.DynamicProxy/7.1.0) | Autofac Contributors | MIT |
+| Ioc | [Microsoft.Extensions.DependencyInjection 10.0.16](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/10.0.16) | Microsoft Corporation | MIT |
+| Logging | [Microsoft.Extensions.Logging.Abstractions 10.0.16](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/10.0.16) | Microsoft Corporation | MIT |
+| Logging.NLog | [NLog.Extensions.Logging 6.1.4](https://www.nuget.org/packages/NLog.Extensions.Logging/6.1.4) | NLog Project、Julian Verdurmen | BSD-2-Clause |
+| Logging.NLog | [Microsoft.Extensions.DependencyInjection.Abstractions 10.0.16](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16) | Microsoft Corporation | MIT |
 | Plc | [System.Reactive 6.1.0](https://www.nuget.org/packages/System.Reactive/6.1.0) | .NET Foundation and Contributors | MIT |
 | Plc.Mc | [System.Text.Encoding.CodePages 8.0.0](https://www.nuget.org/packages/System.Text.Encoding.CodePages/8.0.0) | Microsoft Corporation | MIT |
 | Plc.Mc | [McpX 0.6.0](https://www.nuget.org/packages/McpX/0.6.0) | Yudai Kitamura | MIT |
@@ -18,6 +18,6 @@
 | Plc.ModbusRtu | [NModbus.Serial 3.0.83](https://www.nuget.org/packages/NModbus.Serial/3.0.83) | 同上 | 包清单未声明，参见[关联提交的 MIT 许可](https://github.com/NModbus/NModbus/tree/d96e7707a08cebe7f436087e7d575c930963d91a) |
 | Plc.S7Net | [S7netplus 0.20.0](https://www.nuget.org/packages/S7netplus/0.20.0) | Derek Heiser、Michele Cattafesta、Michael Croes、Raphael Schlameuß | 包清单未声明，[上游项目](https://github.com/S7NetPlus/s7netplus)标注 MIT |
 | Utils | [Newtonsoft.Json 13.0.4](https://www.nuget.org/packages/Newtonsoft.Json/13.0.4) | James Newton-King | MIT |
-| Utils | [BCrypt.Net-Next 4.1.0](https://www.nuget.org/packages/BCrypt.Net-Next/4.1.0) | Chris McKee、Ryan D. Emerl、Damien Miller | MIT |
+| Utils | [BCrypt.Net-Next 4.2.1](https://www.nuget.org/packages/BCrypt.Net-Next/4.2.1) | Chris McKee、Ryan D. Emerl、Damien Miller | MIT |
 
 若将第三方 DLL 或源码一起交付，请按实际还原版本核对直接与传递依赖的许可及所需声明。测试工具和最终应用自行引入的组件不在本表范围内。

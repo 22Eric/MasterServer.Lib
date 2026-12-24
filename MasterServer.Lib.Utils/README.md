@@ -2,7 +2,7 @@
 
 **序列化、对象复制、结果模型与加密工具 · 2.1.0 · .NET Standard 2.1**
 
-适合在配置读写、界面选项、结果返回等场景中独立使用。依赖 Newtonsoft.Json 13.0.4 和 BCrypt.Net-Next 4.1.0。宿主需支持 .NET Standard 2.1。
+适合在配置读写、界面选项、结果返回等场景中独立使用。依赖 Newtonsoft.Json 13.0.4 和 BCrypt.Net-Next 4.1.0（未发布源码更新到 4.2.1）。宿主需支持 .NET Standard 2.1。
 
 ## 安装
 

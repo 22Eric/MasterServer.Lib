@@ -22,6 +22,13 @@ namespace MasterServer.Lib.Plc
         public DateTimeOffset Timestamp { get; }
     }
 
+    // An array and its individual children share the same ordering domain.
+    internal static class CacheOrder
+    {
+        private static long _next;
+        internal static long Next() => Interlocked.Increment(ref _next);
+    }
+
     internal sealed class Polling<T>
     {
         private readonly Subject<bool> _quality = new Subject<bool>();
@@ -30,6 +37,9 @@ namespace MasterServer.Lib.Plc
         private CancellationTokenSource _current;
         private Task _tail = Task.CompletedTask;
         private bool _disposed;
+
+        // The protected notification hooks run synchronously, once per completed read.
+        internal long PublicationOrder { get; private set; }
 
         // Keep the virtual ReadAsync entry point, but stage built-in reads until cancellation is checked.
         private static readonly AsyncLocal<Polling<T>> Reader = new AsyncLocal<Polling<T>>();
@@ -69,6 +79,7 @@ namespace MasterServer.Lib.Plc
                 {
                     T value = default(T);
                     Exception error = null;
+                    long order = CacheOrder.Next();
                     Reader.Value = this;
                     try { value = await read().ConfigureAwait(false); }
                     catch (Exception ex) { error = ex; }
@@ -91,8 +102,10 @@ namespace MasterServer.Lib.Plc
                     if (error != null) report(error);
                     else
                     {
+                        PublicationOrder = order;
                         try { publish(value); }
                         catch (Exception ex) { report(ex); }
+                        finally { PublicationOrder = 0; }
                     }
                     await Task.Delay(interval, token).ConfigureAwait(false);
                 }

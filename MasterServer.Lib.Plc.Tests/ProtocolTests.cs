@@ -53,6 +53,20 @@ public partial class ProtocolTests
     }
 
     [TestMethod]
+    public void EmptyXmlArrayFailsDuringBinding()
+    {
+        var serializer = new XmlSerializer(typeof(Config), new[] { typeof(ModbusArray<short>) });
+        using var reader = new StringReader("""
+            <Config xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance">
+              <TestShortArray xsi:type="ModbusArrayOfInt16" Addr="1" />
+            </Config>
+            """);
+        var config = (Config)serializer.Deserialize(reader)!;
+        var error = Assert.ThrowsException<InvalidOperationException>(config.InitializeArrayNodes);
+        StringAssert.Contains(error.Message, "TestShortArray.DataItems");
+    }
+
+    [TestMethod]
     public void TopLevelItemWithoutProtocolFailsAtBinding()
     {
         var serializer = new XmlSerializer(typeof(Config));

@@ -4,6 +4,8 @@
 
 用特性扫描业务程序集，把 Microsoft 依赖注入集合和 Autofac 注册合并到同一个容器。适用于需要按请求、窗口或设备任务管理对象生命周期的应用。
 
+未发布源码采用 Autofac.Extensions.DependencyInjection 11.0.3 和 Microsoft.Extensions.DependencyInjection 10.0.16。
+
 ## 安装
 
 以下示例使用 .NET 8 SDK 和控制台模板的隐式 using。已有项目可跳过前两条命令。

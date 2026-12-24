@@ -15,7 +15,7 @@ dotnet add package MasterServer.Lib.Logging --version 2.1.0
 dotnet add package Microsoft.Extensions.Logging.Console --version 8.0.0
 ```
 
-本包依赖 `Microsoft.Extensions.Logging.Abstractions` 10.0.7。最后一条命令为这个独立示例提供控制台输出，已有日志工厂的应用可以省略它。
+2.1.0 依赖 `Microsoft.Extensions.Logging.Abstractions` 10.0.7，未发布源码更新到 10.0.16。最后一条命令为这个独立示例提供控制台输出，已有日志工厂的应用可以省略它。
 
 ## 第一次运行
 
