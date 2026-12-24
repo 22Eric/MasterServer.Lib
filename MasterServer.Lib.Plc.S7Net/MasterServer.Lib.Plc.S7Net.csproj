@@ -3,12 +3,12 @@
 	<PropertyGroup>
 		<TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.2.0</VersionPrefix>
+    <VersionPrefix>2.2.1</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.S7Net</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 S7netplus 的西门子 S7 PLC 驱动，支持单点和数组读写。</Description>
-    <PackageReleaseNotes>按设备管理会话、连接失败重试和资源释放，读写与断开互斥。</PackageReleaseNotes>
+    <PackageReleaseNotes>同步 PLC 核心库 2.2.1，修复缓存提交顺序并在绑定时校验数组子项。S7netplus 版本不变。</PackageReleaseNotes>
     
     <!-- 确定性编译配置 -->
     <Deterministic>true</Deterministic>

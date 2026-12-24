@@ -1,6 +1,6 @@
 # MasterServer.Lib.Plc.Mc
 
-**三菱 MC 协议客户端 · 2.2.0 · .NET Standard 2.0**
+**三菱 MC 协议客户端 · 2.2.1 · .NET Standard 2.0**
 
 按软元件地址读取或写入位、字、连续数组和字符串。以下使用 3E 二进制帧和 TCP。
 
@@ -11,14 +11,14 @@
 ```bash
 dotnet new console -n McDemo -f net8.0
 cd McDemo
-dotnet add package MasterServer.Lib.Plc.Mc --version 2.2.0
+dotnet add package MasterServer.Lib.Plc.Mc --version 2.2.1
 ```
 
-已发布的 2.2.0 依赖 PLC 核心库和 McpX 0.6.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.0。
+本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.1。
 
-### 从 2.2.0 迁移到当前源码（未发布）
+### 从 2.2.0 升级到 2.2.1
 
-源码依赖 [McpX 0.13.0](https://www.nuget.org/packages/McpX/0.13.0)。原有 XML、点位、数组和轮询调用不变。正常读写会自动建立连接。如果只想提前建立会话或查看规范化的帧名称，可以在下方示例的 `--read` 分支中、第一次读取前加入以下代码。已发布的 2.2.0 尚无这两个方法。
+本版依赖 [McpX 0.13.0](https://www.nuget.org/packages/McpX/0.13.0)。原有 XML、点位、数组和轮询调用不变。正常读写会自动建立连接。如果只想提前建立会话或查看规范化的帧名称，可以在下方示例的 `--read` 分支中、第一次读取前加入以下代码。2.2.0 尚无这两个方法。
 
 ```csharp
 var mc = (McConnectInfo)line.Connection[0];
@@ -173,4 +173,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.1/ContactOwners)

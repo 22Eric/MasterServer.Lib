@@ -3,13 +3,13 @@
 	<PropertyGroup>
 		<TargetFramework>netstandard2.1</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.1.0</VersionPrefix>
+    <VersionPrefix>2.1.1</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Utils</AssemblyName>
     <Authors>dengjianhua</Authors>
 
     <Description>提供加解密、枚举转换、反射复制及序列化工具。</Description>
-    <PackageReleaseNotes>修复 AES-GCM 和混合加解密，支持非 int 枚举、数组和循环引用深拷贝。</PackageReleaseNotes>
+    <PackageReleaseNotes>升级 BCrypt.Net-Next 至 4.2.1，验证旧版生成的密码哈希。</PackageReleaseNotes>
 
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>

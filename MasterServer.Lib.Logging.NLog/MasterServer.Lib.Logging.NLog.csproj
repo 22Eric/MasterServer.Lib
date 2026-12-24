@@ -4,9 +4,9 @@
     <PackageId>MasterServer.Lib.Logging.NLog</PackageId>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <!--版本号-->
-    <VersionPrefix>2.1.0</VersionPrefix>
+    <VersionPrefix>2.1.1</VersionPrefix>
     <Description>支持依赖注入及独立初始化的 NLog 日志配置。</Description>
-    <PackageReleaseNotes>支持重新初始化，关闭时排空队列并释放自建日志工厂。</PackageReleaseNotes>
+    <PackageReleaseNotes>升级 NLog.Extensions.Logging 至 6.1.4、Microsoft.Extensions.DependencyInjection.Abstractions 至 10.0.16。</PackageReleaseNotes>
     <AssemblyName>MasterServer.Lib.Logging.NLog</AssemblyName>
     <Authors>dengjianhua</Authors>
 

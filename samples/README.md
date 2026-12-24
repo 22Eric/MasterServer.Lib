@@ -28,8 +28,8 @@ dotnet run --project samples/PlcConfig -- Mc
 项目默认引用源码。以下命令改用 NuGet 精确版本，适用于未配置同名本地包源的环境。
 
 ```bash
-dotnet run --project samples/PlcSimulation -p:PlcPackageVersion=2.2.0
-dotnet run --project samples/PlcConfig -p:PlcPackageVersion=2.2.0 -- S7Net
+dotnet run --project samples/PlcSimulation -p:PlcPackageVersion=2.2.1
+dotnet run --project samples/PlcConfig -p:PlcPackageVersion=2.2.1 -- S7Net
 ```
 
 要区分同版本的本地包与线上包，可按[维护指南](../CONTRIBUTING.md)使用独立缓存进行验证。

@@ -3,12 +3,12 @@
 	<PropertyGroup>
 		<TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.2.0</VersionPrefix>
+    <VersionPrefix>2.2.1</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>PLC 通信基础库，提供 XML 点位配置、单点和数组读写接口以及数据变化订阅。</Description>
-    <PackageReleaseNotes>新增 ConnectionId、多设备会话隔离、Samples、StopPollingAsync 和配置级 StopAsync。多连接配置必须为点位指定 ConnectionId。</PackageReleaseNotes>
+    <PackageReleaseNotes>防止旧轮询覆盖新读数，绑定时报告缺失的数组子项及属性路径，保留通知顺序。</PackageReleaseNotes>
 
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>

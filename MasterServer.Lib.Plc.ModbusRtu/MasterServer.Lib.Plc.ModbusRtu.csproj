@@ -4,12 +4,12 @@
     <!--<TargetFramework>netstandard2.0</TargetFramework>-->
 	  <TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.2.0</VersionPrefix>
+    <VersionPrefix>2.2.1</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.ModbusRtu</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 NModbus.Serial 的 Modbus RTU 串口驱动，支持线圈和保持寄存器读写。</Description>
-    <PackageReleaseNotes>新增串口参数校验和会话释放，分块传输串行执行，停用驱动自动重发。</PackageReleaseNotes>
+    <PackageReleaseNotes>同步 Modbus 与 PLC 核心库 2.2.1，修复缓存提交顺序并在绑定时校验数组子项。</PackageReleaseNotes>
 
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>

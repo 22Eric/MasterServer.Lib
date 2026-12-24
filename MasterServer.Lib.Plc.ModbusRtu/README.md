@@ -1,6 +1,6 @@
 # MasterServer.Lib.Plc.ModbusRtu
 
-**Modbus RTU 串口主站 · 2.2.0 · .NET Standard 2.0**
+**Modbus RTU 串口主站 · 2.2.1 · .NET Standard 2.0**
 
 通过串口访问 Modbus 从站。连接参数由本包提供，点位、数组和字序设置沿用 Modbus 包。
 
@@ -11,10 +11,10 @@
 ```bash
 dotnet new console -n ModbusRtuDemo -f net8.0
 cd ModbusRtuDemo
-dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.2.0
+dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.2.1
 ```
 
-NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.0。
+NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.1。
 
 ## 2. 先在本机验证配置
 
@@ -168,4 +168,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.2.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.2.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.2.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.2.1/ContactOwners)

@@ -1,6 +1,6 @@
 # MasterServer.Lib.Logging
 
-**为类库接入宿主日志 · 2.1.0 · .NET Standard 2.0**
+**为类库接入宿主日志 · 2.1.1 · .NET Standard 2.0**
 
 业务代码可提前创建 Microsoft.Extensions.Logging 的 ILogger。应用启动后只需绑定一次日志工厂，已创建的记录器也会使用当前工厂。
 
@@ -11,11 +11,11 @@
 ```bash
 dotnet new console -n LoggingDemo -f net8.0
 cd LoggingDemo
-dotnet add package MasterServer.Lib.Logging --version 2.1.0
+dotnet add package MasterServer.Lib.Logging --version 2.1.1
 dotnet add package Microsoft.Extensions.Logging.Console --version 8.0.0
 ```
 
-2.1.0 依赖 `Microsoft.Extensions.Logging.Abstractions` 10.0.7，未发布源码更新到 10.0.16。最后一条命令为这个独立示例提供控制台输出，已有日志工厂的应用可以省略它。
+本版依赖 `Microsoft.Extensions.Logging.Abstractions` 10.0.16。最后一条命令为这个独立示例提供控制台输出，已有日志工厂的应用可以省略它。
 
 ## 第一次运行
 
@@ -54,7 +54,7 @@ public sealed class Reader
 ## 在自己的程序中接入
 
 1. **选择类别**。服务类用 `LogProvider.CreateLogger<T>()`，运行时才知道类型时用 `LogProvider.CreateLogger(type)`，按业务分类时用 `LogProvider.CreateLogger("Line.Speed")`。可将结果保存在静态只读字段中。
-2. **绑定输出**。已有依赖注入容器时，从最终容器取得 `ILoggerFactory` 并调用 `LogProvider.SetLoggerFactory(factory)`。使用 `MasterServer.Lib.Ioc` 且已注册工厂时，容器初始化会自动绑定。需要默认控制台和日期文件时可安装 `MasterServer.Lib.Logging.NLog` 2.1.0 并调用 `NlogExtensions.InitializeNLog()`。
+2. **绑定输出**。已有依赖注入容器时，从最终容器取得 `ILoggerFactory` 并调用 `LogProvider.SetLoggerFactory(factory)`。使用 `MasterServer.Lib.Ioc` 且已注册工厂时，容器初始化会自动绑定。需要默认控制台和日期文件时可安装 `MasterServer.Lib.Logging.NLog` 2.1.1 并调用 `NlogExtensions.InitializeNLog()`。
 3. **记录事件**。用 `Microsoft.Extensions.Logging` 的标准方法或本包的 `Trace`、`Debug`、`Info`、`Warn`、`Error`、`Fatal`。`Fatal` 对应 Critical。保留消息模板和参数，捕获异常时写 `log.Error(ex, "读取 {Address} 失败", address)`。
 4. **关闭**。先停止使用日志的后台任务。工厂由创建者释放，若由容器管理请随容器释放。示例中的 `TryResetLoggerFactory(factory)` 只在传入工厂仍是当前工厂时解绑，旧宿主退出不会清除后续宿主安装的工厂。
 
@@ -66,4 +66,4 @@ public sealed class Reader
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.0](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.1](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.1/ContactOwners)

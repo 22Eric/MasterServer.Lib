@@ -1,10 +1,10 @@
 # MasterServer.Lib.Plc
 
-**PLC 点位、连接与轮询 · 2.2.0 · .NET Standard 2.0**
+**PLC 点位、连接与轮询 · 2.2.1 · .NET Standard 2.0**
 
 本包提供各协议共用的配置、单点、数组、采样和连接生命周期。下方示例在内存中模拟一次通信故障，无需设备。连接真实设备时直接安装对应驱动，NuGet 会自动带入本包。
 
-## 源码修复（尚未发布）
+## 2.2.1 修复
 
 - 轮询开始后，手动读取成功或给 `Data` 赋值时，本轮旧结果不会再覆盖这个点位。数组按子项分别判断。通知仍按质量、`Samples`、值变化的顺序触发。回调参数表示本轮读数，此时 `Data` 可能已经更新。
 - 已配置的数组至少需要一个非空子项。缺少子项、空列表或列表中有 null 时，`InitializeArrayNodes()` 抛出带属性路径的 `InvalidOperationException`，例如 `Temperatures.DataItems[1]`。可选数组可整体省略，仅展示的子项仍可省略地址。
@@ -16,12 +16,12 @@
 ```bash
 dotnet new console -n PlcDemo -f net8.0
 cd PlcDemo
-dotnet add package MasterServer.Lib.Plc --version 2.2.0
+dotnet add package MasterServer.Lib.Plc --version 2.2.1
 ```
 
 ## 连设备时选哪个包
 
-在项目目录中按下表选择协议包，版本统一使用 `2.2.0`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
+在项目目录中按下表选择协议包，版本统一使用 `2.2.1`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
 
 | 设备 | NuGet 包 | 连接类型 | XML 模块名 |
 | --- | --- | --- | --- |
@@ -120,7 +120,7 @@ public sealed class Counter : DataItem<int>
 - 在回调外用 `await point.StopPollingAsync()` 等待在途采集结束。关闭配置时用 `await line.StopAsync()` 等待各节点停止并断开连接。释放订阅与节点，独立使用的连接由调用方执行 `connection.Disconnect()`。
 - `TimeOut` 单位为毫秒，默认 5000。`ReConnectSeconds` 单位为秒，默认 1。复用连接实例，失败后由后续操作触发重连。若需要记录故障，可让应用通过 `MasterServer.Lib.Logging.LogProvider` 接入自己的日志工厂。
 
-## 从旧版升级到 2.2.0
+## 从旧版升级到 2.2.1
 
 - 同步升级核心库和已使用的驱动。已有单连接 XML 可以继续省略 `ConnectionId`。多个连接时要逐个指定，例如下面的 XML 片段把 `Count` 绑定到第二台设备。显式传入连接的读写重载仍使用调用方指定的实例。
 
@@ -142,4 +142,4 @@ public sealed class Counter : DataItem<int>
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.1](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.1/ContactOwners)

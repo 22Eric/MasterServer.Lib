@@ -1,6 +1,6 @@
 # MasterServer.Lib.Plc.Modbus
 
-**Modbus TCP 客户端 · 2.2.0 · .NET Standard 2.0**
+**Modbus TCP 客户端 · 2.2.1 · .NET Standard 2.0**
 
 通过 TCP 读取和写入线圈、保持寄存器。需要串口 RTU 时请安装 `MasterServer.Lib.Plc.ModbusRtu`。
 
@@ -11,10 +11,10 @@
 ```bash
 dotnet new console -n ModbusDemo -f net8.0
 cd ModbusDemo
-dotnet add package MasterServer.Lib.Plc.Modbus --version 2.2.0
+dotnet add package MasterServer.Lib.Plc.Modbus --version 2.2.1
 ```
 
-NuGet 会一并还原 PLC 核心库和 NModbus 3.0.83。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.0。
+NuGet 会一并还原 PLC 核心库和 NModbus 3.0.83。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.1。
 
 ## 2. 先在本机验证配置
 
@@ -159,4 +159,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.1/ContactOwners)

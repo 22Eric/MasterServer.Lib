@@ -3,11 +3,11 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.1.0</VersionPrefix><!--版本号-->
+    <VersionPrefix>2.1.1</VersionPrefix><!--版本号-->
     <AssemblyName>MasterServer.Lib.Ioc</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 Autofac 的特性扫描、服务注册与作用域管理。</Description>
-    <PackageReleaseNotes>修复生命周期与排序，统一容器和日志工厂。增加程序集注册、作用域及 Shutdown。</PackageReleaseNotes>
+    <PackageReleaseNotes>升级 Autofac.Extras.DynamicProxy 至 8.1.1、Autofac.Extensions.DependencyInjection 至 11.0.3，保留原有服务注册和作用域 API。</PackageReleaseNotes>
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>

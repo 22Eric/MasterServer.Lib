@@ -3,12 +3,12 @@
 	<PropertyGroup>
 		<TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.2.0</VersionPrefix>
+    <VersionPrefix>2.2.1</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.Modbus</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 NModbus 的 Modbus TCP 驱动，支持线圈和保持寄存器读写。</Description>
-    <PackageReleaseNotes>按设备控制 TCP 连接、重试与释放，分块传输串行执行，停用驱动自动重发。</PackageReleaseNotes>
+    <PackageReleaseNotes>同步 PLC 核心库 2.2.1，修复缓存提交顺序并在绑定时校验数组子项。NModbus 版本不变。</PackageReleaseNotes>
 
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>

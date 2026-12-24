@@ -1,6 +1,6 @@
 # MasterServer.Lib.Ioc
 
-**Autofac 服务注册与作用域 · 2.1.0 · .NET Standard 2.0**
+**Autofac 服务注册与作用域 · 2.1.1 · .NET Standard 2.0**
 
 用特性扫描业务程序集，把 Microsoft 依赖注入集合和 Autofac 注册合并到同一个容器。适用于需要按请求、窗口或设备任务管理对象生命周期的应用。
 
@@ -13,7 +13,7 @@
 ```bash
 dotnet new console -n IocDemo -f net8.0
 cd IocDemo
-dotnet add package MasterServer.Lib.Ioc --version 2.1.0
+dotnet add package MasterServer.Lib.Ioc --version 2.1.1
 ```
 
 ## 第一次运行
@@ -130,4 +130,4 @@ public sealed class TraceCall : IInterceptor
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.0](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.1](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.1/ContactOwners)

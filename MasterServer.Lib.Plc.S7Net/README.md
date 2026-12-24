@@ -1,6 +1,6 @@
 # MasterServer.Lib.Plc.S7Net
 
-**西门子 S7 客户端 · 2.2.0 · .NET Standard 2.0**
+**西门子 S7 客户端 · 2.2.1 · .NET Standard 2.0**
 
 按存储区、数据块号和字节偏移读写西门子 PLC。下面以 S7-1200 的 DB1 为例。
 
@@ -11,10 +11,10 @@
 ```bash
 dotnet new console -n S7NetDemo -f net8.0
 cd S7NetDemo
-dotnet add package MasterServer.Lib.Plc.S7Net --version 2.2.0
+dotnet add package MasterServer.Lib.Plc.S7Net --version 2.2.1
 ```
 
-NuGet 会一并还原 PLC 核心库和 S7netplus 0.20.0。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.0。
+NuGet 会一并还原 PLC 核心库和 S7netplus 0.20.0。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.1。
 
 ## 2. 先在本机验证配置
 
@@ -158,4 +158,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.2.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.2.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.2.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.2.1/ContactOwners)

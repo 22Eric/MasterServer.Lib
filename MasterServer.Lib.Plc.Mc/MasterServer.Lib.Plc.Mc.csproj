@@ -3,12 +3,12 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.2.0</VersionPrefix>
+    <VersionPrefix>2.2.1</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.Mc</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 McpX 的三菱 PLC MC 协议驱动，支持单点和连续地址数组读写。</Description>
-    <PackageReleaseNotes>升级 McpX 至 0.13.0，新增 EnsureConnected 和 GetRequestFrameName，保留原连接及点位接口。</PackageReleaseNotes>
+    <PackageReleaseNotes>升级 McpX 至 0.13.0，新增 EnsureConnected 和 GetRequestFrameName。直接依赖旧 SDK 的应用请核对签名并重新编译。</PackageReleaseNotes>
 
     <DeterministicSourcePaths>true</DeterministicSourcePaths>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
