@@ -45,11 +45,11 @@ jobs:
         env:
           MODE: ${{ inputs.operation }}
           GROUP: ${{ inputs.package_group }}
-          VERSION: ${{ inputs.publish_version }}
+          DISPATCH_VERSION: ${{ inputs.publish_version }}
         run: |
           set -euo pipefail
           python3 -m unittest discover -s eng
-          python3 eng/release.py "$MODE" "$GROUP" "$VERSION"
+          python3 eng/release.py "$MODE" "$GROUP" "$DISPATCH_VERSION"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: verified-${{ inputs.package_group }}
@@ -96,7 +96,7 @@ jobs:
       - name: Push only the verified group in dependency order
         env:
           GROUP: ${{ inputs.package_group }}
-          VERSION: ${{ inputs.publish_version }}
+          DISPATCH_VERSION: ${{ inputs.publish_version }}
           NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
         shell: bash
         run: |
@@ -107,10 +107,10 @@ jobs:
             *) exit 1 ;;
           esac
           for id in "${ids[@]}"; do
-            test -f "release/MasterServer.Lib.$id.$VERSION.nupkg"
+            test -f "release/MasterServer.Lib.$id.$DISPATCH_VERSION.nupkg"
           done
           for id in "${ids[@]}"; do
-            dotnet nuget push "release/MasterServer.Lib.$id.$VERSION.nupkg" \
+            dotnet nuget push "release/MasterServer.Lib.$id.$DISPATCH_VERSION.nupkg" \
               --source https://api.nuget.org/v3/index.json \
               --api-key "$NUGET_API_KEY" --no-symbols --skip-duplicate
           done

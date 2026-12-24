@@ -22,6 +22,13 @@ class ReleaseTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plan("other", "plc", "")
 
+    def test_dispatch_version_does_not_set_msbuild_version(self):
+        workflow = (ROOT / ".github/workflows/publish-nuget.yml").read_text("utf-8")
+        # MSBuild treats environment variable names as case-insensitive properties.
+        self.assertNotRegex(workflow, r"(?im)^\s*version\s*:")
+        self.assertIn('DISPATCH_VERSION: ${{ inputs.publish_version }}', workflow)
+        self.assertIn('eng/release.py "$MODE" "$GROUP" "$DISPATCH_VERSION"', workflow)
+
     def test_credential_boundaries(self):
         workflow = (ROOT / ".github/workflows/publish-nuget.yml").read_text("utf-8")
         verify, rest = workflow.split("\n  verify-auth:\n")
