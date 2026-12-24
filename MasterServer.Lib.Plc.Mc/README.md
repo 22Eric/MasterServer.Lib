@@ -14,7 +14,21 @@ cd McDemo
 dotnet add package MasterServer.Lib.Plc.Mc --version 2.2.0
 ```
 
-NuGet 会一并还原 PLC 核心库和 McpX 0.6.0。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.0。
+已发布的 2.2.0 依赖 PLC 核心库和 McpX 0.6.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.0。
+
+### 从 2.2.0 迁移到当前源码（未发布）
+
+源码依赖 [McpX 0.13.0](https://www.nuget.org/packages/McpX/0.13.0)。原有 XML、点位、数组和轮询调用不变。正常读写会自动建立连接。如果只想提前建立会话或查看规范化的帧名称，可以在下方示例的 `--read` 分支中、第一次读取前加入以下代码。已发布的 2.2.0 尚无这两个方法。
+
+```csharp
+var mc = (McConnectInfo)line.Connection[0];
+Console.WriteLine(mc.GetRequestFrameName()); // E3 或 E4，不改写原配置
+McConnector.Instance.EnsureConnected(mc);   // 失败时抛出异常
+```
+
+连接由配置管理，继续用 `line.StopAsync()` 关闭。建立会话不能证明设备可响应，仍需检查实际读取结果。旧方法 `Connect` 和 `ResolveRequestFrame` 保留签名，在支持 EditorBrowsable 的编辑器中隐藏。请勿单独释放旧入口返回的共享客户端。
+
+若直接引用 McpX，请检查版本锁定并重新编译依赖旧 SDK 的项目。0.13.0 改变了客户端构造函数和部分 `Request`、`RequestAsync` 签名。只替换旧应用目录中的 McpXLib.dll 可能导致运行时找不到方法。当前驱动使用 Q 系列默认值，不启用多块访问。
 
 ## 2. 先在本机验证配置
 

@@ -8,7 +8,7 @@
     <AssemblyName>MasterServer.Lib.Plc.Mc</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 McpX 的三菱 PLC MC 协议驱动，支持单点和连续地址数组读写。</Description>
-    <PackageReleaseNotes>连接按设备隔离，写入异常淘汰故障会话，保留原同步点位接口。</PackageReleaseNotes>
+    <PackageReleaseNotes>升级 McpX 至 0.13.0，新增 EnsureConnected 和 GetRequestFrameName，保留原连接及点位接口。</PackageReleaseNotes>
 
     <DeterministicSourcePaths>true</DeterministicSourcePaths>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
@@ -23,7 +23,7 @@
 
   <ItemGroup>
     <PackageReference Include="System.Text.Encoding.CodePages" Version="8.0.0" />
-    <PackageReference Include="McpX" Version="0.6.0" />
+    <PackageReference Include="McpX" Version="0.13.0" />
     <ProjectReference Include="..\MasterServer.Lib.Plc\MasterServer.Lib.Plc.csproj" />
   </ItemGroup>
 

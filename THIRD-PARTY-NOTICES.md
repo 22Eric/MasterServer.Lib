@@ -13,7 +13,7 @@
 | Logging.NLog | [Microsoft.Extensions.DependencyInjection.Abstractions 10.0.16](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection.Abstractions/10.0.16) | Microsoft Corporation | MIT |
 | Plc | [System.Reactive 6.1.0](https://www.nuget.org/packages/System.Reactive/6.1.0) | .NET Foundation and Contributors | MIT |
 | Plc.Mc | [System.Text.Encoding.CodePages 8.0.0](https://www.nuget.org/packages/System.Text.Encoding.CodePages/8.0.0) | Microsoft Corporation | MIT |
-| Plc.Mc | [McpX 0.6.0](https://www.nuget.org/packages/McpX/0.6.0) | Yudai Kitamura | MIT |
+| Plc.Mc | [McpX 0.13.0](https://www.nuget.org/packages/McpX/0.13.0) | Yudai Kitamura | MIT |
 | Plc.Modbus | [NModbus 3.0.83](https://www.nuget.org/packages/NModbus/3.0.83) | Dmitry Turin、Rich Quackenbush、Jesse Beard | 包内 LICENSE.txt，MIT |
 | Plc.ModbusRtu | [NModbus.Serial 3.0.83](https://www.nuget.org/packages/NModbus.Serial/3.0.83) | 同上 | 包清单未声明，参见[关联提交的 MIT 许可](https://github.com/NModbus/NModbus/tree/d96e7707a08cebe7f436087e7d575c930963d91a) |
 | Plc.S7Net | [S7netplus 0.20.0](https://www.nuget.org/packages/S7netplus/0.20.0) | Derek Heiser、Michele Cattafesta、Michael Croes、Raphael Schlameuß | 包清单未声明，[上游项目](https://github.com/S7NetPlus/s7netplus)标注 MIT |

@@ -9,6 +9,10 @@
 - 模块通过 `Installer.Install` 注册 XML 子类型。反序列化后调用 `InitializeArrayNodes` 绑定配置。多设备需要唯一连接 ID 和明确的点位归属。`ConnectInfo` 持有会话，`ConnectionSession` 协调操作和关闭。
 - 轮询通过 `Samples` 提供时间、结果及错误。业务代码应区分最近成功值与本轮质量。退出时等待 `StopAsync`，再释放宿主资源。参见[模拟示例](samples/PlcSimulation/Program.cs)。
 
+## MC 驱动边界（未发布）
+
+MC 连接仍由配置持有，单点和数组通过同一个会话串行访问。新调用优先使用点位 API，显式预连接用 `EnsureConnected`，读取规范化帧名称用 `GetRequestFrameName`。为旧程序保留 `Connect` 与 `ResolveRequestFrame` 的 SDK 返回类型，详见[迁移说明](MasterServer.Lib.Plc.Mc/README.md)。新增公开入口避免返回客户端、协议枚举或由调用方管理的连接句柄。
+
 ## 后续工作
 
 | 编号 | 状态与现象 | 下次改动的验收重点 |
@@ -28,6 +32,7 @@
 
 | 日期 | 状态 | 变化与验证 |
 | --- | --- | --- |
+| 2026-12-24 | PLC-08 局部改进，未发布 | McpX 0.13.0，原入口保留。官方 2.2.0 调用方在 .NET 8 不重编译复测帧解析与会话复用通过。双模式各 109 项测试、模拟采样及四种 XML 通过。MC 覆盖本机 TCP 二进制 3E/4E，未测实机、UDP、ASCII、远程口令。 |
 | 2026-12-24 | PLC-01、PLC-02 与依赖更新，未发布 | API 签名及 XML 结构不变。无效数组提前抛出 InvalidOperationException。基础库依赖见[声明](THIRD-PARTY-NOTICES.md)。源码和隔离包各通过 99 项测试、一次模拟采样、四种 XML 配置。未测真实设备、现场吞吐和旧宿主。 |
 | 2026-12-23 | 发布流程更新，未发包 | [手动工作流](.github/workflows/publish-nuget.yml)分离测试、身份验证及上传。发布仅限受保护的 main 和 nuget 环境，九包 API 和版本不变 |
 | 2026-12-23 | 首次开源验收 | [验收记录](docs/OPEN-SOURCE-REVIEW.md)覆盖历史、许可、权限、依赖及三种消费模式。九库运行时 API 和 NuGet 版本不变 |

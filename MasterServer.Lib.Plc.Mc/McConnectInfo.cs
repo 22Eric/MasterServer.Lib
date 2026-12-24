@@ -1,5 +1,6 @@
 using McpXLib.Enums;
 using System;
+using System.ComponentModel;
 using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc.Mc
@@ -14,8 +15,6 @@ namespace MasterServer.Lib.Plc.Mc
         /// </summary>
         [XmlElement]
         public int Port { get; set; } = 6000;
-
-
 
         /// <summary>
         /// McpX 帧类型，支持 E3 或 E4。
@@ -41,26 +40,25 @@ namespace MasterServer.Lib.Plc.Mc
         [XmlElement]
         public string Password { get; set; }
 
-        public RequestFrame ResolveRequestFrame()
+        /// <summary>返回规范化的 MC 帧名称 E3 或 E4，不修改原始 XML 配置。</summary>
+        public string GetRequestFrameName()
         {
-            if (!string.IsNullOrWhiteSpace(RequestFrame))
+            if (string.IsNullOrWhiteSpace(RequestFrame)) return "E3";
+            switch (RequestFrame.Trim().ToUpperInvariant())
             {
-                var requestFrameText = RequestFrame.Trim().ToUpperInvariant();
-                if (requestFrameText == "E3" || requestFrameText == "3E")
-                {
-                    return McpXLib.Enums.RequestFrame.E3;
-                }
-
-                if (requestFrameText == "E4" || requestFrameText == "4E")
-                {
-                    return McpXLib.Enums.RequestFrame.E4;
-                }
-
-                throw new NotSupportedException($"不支持的 MC 帧类型: {RequestFrame}");
+                case "3E":
+                case "E3": return "E3";
+                case "4E":
+                case "E4": return "E4";
+                default: throw new NotSupportedException($"不支持的 MC 帧类型: {RequestFrame}");
             }
-            return McpXLib.Enums.RequestFrame.E3;
-
         }
+
+        /// <summary>兼容旧代码。仅需帧名称时请使用 GetRequestFrameName。</summary>
+        [EditorBrowsable(EditorBrowsableState.Never)]
+        public RequestFrame ResolveRequestFrame() => GetRequestFrameName() == "E4"
+            ? McpXLib.Enums.RequestFrame.E4
+            : McpXLib.Enums.RequestFrame.E3;
 
         public ushort ResolveTimeoutMilliseconds()
         {
