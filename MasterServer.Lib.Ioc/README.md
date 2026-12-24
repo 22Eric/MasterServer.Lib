@@ -4,7 +4,7 @@
 
 用特性扫描业务程序集，把 Microsoft 依赖注入集合和 Autofac 注册合并到同一个容器。适用于需要按请求、窗口或设备任务管理对象生命周期的应用。
 
-未发布源码采用 Autofac.Extensions.DependencyInjection 11.0.3 和 Microsoft.Extensions.DependencyInjection 10.0.16。
+本版使用 Autofac.Extensions.DependencyInjection 11.0.3、Autofac.Extras.DynamicProxy 8.1.1 和 Microsoft.Extensions.DependencyInjection 10.0.16。若宿主锁定了依赖，请核对 Autofac 9.3.5、Castle.Core 5.2.1 的最低版本要求。原有注册和解析方法不变。
 
 ## 安装
 
@@ -80,6 +80,45 @@ public sealed class Validate : IStep { }
 - 一次传入所有业务程序集，例如 `ServiceInstaller.RegisterAssemblies(services, typeof(Reader).Assembly, typeof(OtherService).Assembly)`。没有服务集合时第一个参数可以传 `null`。
 - 按名称加载可用 `ServiceInstaller.RegisterToIocFromAssembly("MyApp.Services", "plugins/Handlers.dll")`，也可把 `services` 放在第一个参数。相对路径以 `AppContext.BaseDirectory` 为基准，部署时带上对应程序集和依赖。
 - 手工 Autofac 注册要在初始化前通过 `ServiceInstaller.ContainerBuilder` 完成。初始化会消费该构建器，重新初始化时也要重新添加手工注册。
+
+## 可选的动态代理
+
+默认扫描不会自动开启拦截。要为接口添加拦截器，请在初始化前手工注册。以下是独立的 `Program.cs`，运行时依次输出 `Increment` 和 `42`。
+
+```csharp
+using Autofac;
+using Autofac.Extras.DynamicProxy;
+using Castle.DynamicProxy;
+using MasterServer.Lib.Ioc;
+
+var builder = ServiceInstaller.ContainerBuilder;
+builder.RegisterType<TraceCall>().InstancePerLifetimeScope();
+builder.RegisterType<Counter>().As<ICounter>().EnableInterfaceInterceptors()
+    .InterceptedBy(typeof(TraceCall)).InstancePerLifetimeScope();
+ServiceInstaller.RegisterAssemblies(null, typeof(Counter).Assembly);
+try
+{
+    using var scope = ServiceInstaller.BeginLifetimeScope();
+    Console.WriteLine(scope.Resolve<ICounter>().Increment(41));
+}
+finally { ServiceInstaller.Shutdown(); }
+
+public interface ICounter { int Increment(int value); }
+public sealed class Counter : ICounter
+{
+    public int Increment(int value) => value + 1;
+}
+public sealed class TraceCall : IInterceptor
+{
+    public void Intercept(IInvocation call)
+    {
+        Console.WriteLine(call.Method.Name);
+        call.Proceed();
+    }
+}
+```
+
+类代理使用 `EnableClassInterceptors()` 并按类解析。被代理的类须可继承，拦截的方法须可重写。手工注册的代理服务不要再标注扫描特性，以免重复注册。重启容器后需重新注册服务和拦截器。
 
 ## 作用域、日志与关闭
 

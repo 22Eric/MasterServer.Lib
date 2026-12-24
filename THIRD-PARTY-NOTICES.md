@@ -6,7 +6,7 @@
 
 | 使用方 | 直接依赖与版本 | 作者或版权方 | 许可依据 |
 | --- | --- | --- | --- |
-| Ioc | [Autofac.Extensions.DependencyInjection 11.0.3](https://www.nuget.org/packages/Autofac.Extensions.DependencyInjection/11.0.3)、[Autofac.Extras.DynamicProxy 7.1.0](https://www.nuget.org/packages/Autofac.Extras.DynamicProxy/7.1.0) | Autofac Contributors | MIT |
+| Ioc | [Autofac.Extensions.DependencyInjection 11.0.3](https://www.nuget.org/packages/Autofac.Extensions.DependencyInjection/11.0.3)、[Autofac.Extras.DynamicProxy 8.1.1](https://www.nuget.org/packages/Autofac.Extras.DynamicProxy/8.1.1) | Autofac Contributors | MIT |
 | Ioc | [Microsoft.Extensions.DependencyInjection 10.0.16](https://www.nuget.org/packages/Microsoft.Extensions.DependencyInjection/10.0.16) | Microsoft Corporation | MIT |
 | Logging | [Microsoft.Extensions.Logging.Abstractions 10.0.16](https://www.nuget.org/packages/Microsoft.Extensions.Logging.Abstractions/10.0.16) | Microsoft Corporation | MIT |
 | Logging.NLog | [NLog.Extensions.Logging 6.1.4](https://www.nuget.org/packages/NLog.Extensions.Logging/6.1.4) | NLog Project、Julian Verdurmen | BSD-2-Clause |
