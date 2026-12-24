@@ -1,6 +1,30 @@
 # NuGet 发布基线与迁移差异
 
-2026-12-23 从 NuGet.org 官方版本索引和包文件核对。以下九个包的最后稳定版均记录旧发布提交 `3dafddf7e362a175e5f39ae6e7c28d8361cc50ff`。本仓库采用独立提交历史，最初对照的维护基线为 `344ec9b`。旧提交号不会出现在本仓库的 Git 历史中。
+## 2026-12-24 · 基础库 2.1.1 与 PLC 2.2.1
+
+九个包通过 GitHub Actions Trusted Publishing 发布，来自同一[源码提交](https://github.com/22Eric/MasterServer.Lib/commit/6f268ca1b0ac8d908bf3a078e4b5d1c34cc9da0a)。查看[基础库发布](https://github.com/22Eric/MasterServer.Lib/actions/runs/51514716684)与 [PLC 发布](https://github.com/22Eric/MasterServer.Lib/actions/runs/51516130465)。
+
+从 NuGet.org 下载正式包，核对 ID、版本、仓库提交、包说明和依赖。九包均通过 `dotnet nuget verify --all` 签名校验。使用 `python -B eng/verify_plc.py --published-source <官方包目录>` 验证项目引用、本地打包及正式包消费端。三轮各通过 112 项测试、一次模拟采样和四种 XML 配置，不含实际设备或旧宿主验证。
+
+- [PLC](../MasterServer.Lib.Plc/README.md) 修复轮询缓存回退，提前校验无效数组。System.Reactive 保持 6.1.0。
+- [MC](../MasterServer.Lib.Plc.Mc/README.md) 升至 McpX 0.13.0，直接调用旧 SDK 的应用须核对接口。
+- [IoC](../MasterServer.Lib.Ioc/README.md) 升至 DynamicProxy 8.1.1。锁定依赖时核对 Autofac 9.3.5 与 Castle.Core 5.2.1。其余依赖见[第三方声明](../THIRD-PARTY-NOTICES.md)。
+
+| 包 | 稳定版 | 官方 nupkg 的 SHA-256 |
+| --- | --- | --- |
+| [MasterServer.Lib.Plc](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.1) | 2.2.1 | `3f93bff12ca4f6ff5ae6d4b3d166c4c8134c40eaa49faa004df350744394e6ab` |
+| [MasterServer.Lib.Plc.Modbus](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.1) | 2.2.1 | `ab70bd8730bc7d12da986dbf9ccf69b7e3f15deeda68bc5b003b633459bb2014` |
+| [MasterServer.Lib.Plc.ModbusRtu](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.2.1) | 2.2.1 | `70162b9f923adcc75e5453d8c1ee5cebbc427daf9191a5baf63974e80e14bfbf` |
+| [MasterServer.Lib.Plc.Mc](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.1) | 2.2.1 | `f14e37447286a87ccd69084ae787d65a729bbac174c8aafb2a62f02e3a1678fa` |
+| [MasterServer.Lib.Plc.S7Net](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.2.1) | 2.2.1 | `a86d4b8a033095ed9466e5c34151b162e69433ca964ea6a7030298cb36cff37d` |
+| [MasterServer.Lib.Logging](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.1) | 2.1.1 | `44c387d5b61d746d1d949867031ad4d9fa6c5ee0705b12cd7ecbb3333ce82692` |
+| [MasterServer.Lib.Ioc](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.1) | 2.1.1 | `3afe1537b5cc28813778595b950d5f6316037d9d47fa7ad73d020eff17180a28` |
+| [MasterServer.Lib.Logging.NLog](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.1) | 2.1.1 | `86e2fe240cf3376f288e3bf53eade09b1d91667af7a54e82ccf71491fa4a29cb` |
+| [MasterServer.Lib.Utils](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.1) | 2.1.1 | `ddb09e8b9d897d25b801f9034bace8fcef3fb8c57dc33f2c6b437633c1c6023c` |
+
+## 历史基线 · 基础库 2.1.0 与 PLC 2.2.0
+
+2026-12-23 从 NuGet.org 官方版本索引和包文件核对。以下九个包当时的稳定版均记录旧发布提交 `3dafddf7e362a175e5f39ae6e7c28d8361cc50ff`。本仓库采用独立提交历史，最初对照的维护基线为 `344ec9b`。旧提交号不会出现在本仓库的 Git 历史中。
 
 | 包 | 稳定版 | 程序集目标 | 官方 nupkg 的 SHA-256 |
 | --- | --- | --- | --- |
@@ -23,7 +47,7 @@
 - **分发材料**　已发布清单只记录提交，缺少仓库 URL 和 license 字段。本地新包加入独立仓库链接、LICENSE 和第三方声明。迁移基线时七份 README 改用维护者链接，其中核心库还注明 OPC 状态，Logging 与 Plc.Mc 的包 README 当时保持一致。后续 [OS-09](OPEN-SOURCE-REVIEW.md) 统一了九份包 README 的维护者、版本及安全反馈入口，尚未发布。
 - **行为**　项目引用、本地重建包、官方已发布包三轮各通过相同的 88 项离线测试、模拟采样和四种 XML 绑定。没有验证真实设备或现场负载。测试命令见[贡献指南](../CONTRIBUTING.md)。
 
-## 2026-12-24 源码差异（未发布）
+## 2026-12-24 源码差异（已纳入上述新版）
 
 PLC-01、PLC-02 改变了轮询缓存提交和空数组绑定行为。MC 驱动将 McpX 0.6.0 升至 0.13.0，保留旧连接入口，见[迁移说明](../MasterServer.Lib.Plc.Mc/README.md)。基础库依赖版本见[第三方声明](../THIRD-PARTY-NOTICES.md)。以上初始比对结论仅适用于当时的提交。请在初始基线检出当时的测试来复验历史包，旧包不包含后续回归修复。
 

@@ -4,7 +4,7 @@
 
 ## 如何私下报告
 
-1. 打开受影响包的 [NuGet 页面清单](README.md#维护范围)，进入对应包，选择 **Contact owners**。也可以直接使用 [PLC 核心库联系入口](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.0/ContactOwners)。按站点提示登录。多个包受影响时，选一个入口并列出全部包即可。
+1. 打开受影响包的 [NuGet 页面清单](README.md#维护范围)，进入对应包，选择 **Contact owners**。也可以直接使用 [PLC 核心库联系入口](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.1/ContactOwners)。按站点提示登录。多个包受影响时，选一个入口并列出全部包即可。
 2. 首条消息只写摘要。建议主题为“MasterServer.Lib 安全报告 + 包名”。说明包版本或提交、运行环境、所需权限、可能影响和能否在隔离环境复现。留一个可回复的联系方式。
 3. 消息由 NuGet 转交给包所有者。若需要进一步交换敏感材料，请先与维护者约定安全传递方式。不要直接发送密码、密钥、证书、客户点表、真实地址、抓包或原始日志。
 
