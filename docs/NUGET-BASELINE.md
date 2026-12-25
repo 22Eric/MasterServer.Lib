@@ -1,5 +1,9 @@
 # NuGet 发布基线与迁移差异
 
+## 当前源码与正式包的差异
+
+PLC 核心与四个驱动的本地候选版本为 2.3.0，尚未发布。新增 XML 加载、离线校验和显式读取结果，见[核心库指南](../MasterServer.Lib.Plc/README.md)。基础库保持 2.1.1。当前示例和测试依赖候选 API。在发布源码 `6f268ca` 下复验下表正式包，避免用新测试直接引用 2.2.1。
+
 ## 2026-12-24 · 基础库 2.1.1 与 PLC 2.2.1
 
 九个包通过 GitHub Actions Trusted Publishing 发布，来自同一[源码提交](https://github.com/22Eric/MasterServer.Lib/commit/6f268ca1b0ac8d908bf3a078e4b5d1c34cc9da0a)。查看[基础库发布](https://github.com/22Eric/MasterServer.Lib/actions/runs/51514716684)与 [PLC 发布](https://github.com/22Eric/MasterServer.Lib/actions/runs/51516130465)。

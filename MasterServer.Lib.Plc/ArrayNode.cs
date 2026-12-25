@@ -119,6 +119,48 @@ namespace MasterServer.Lib.Plc
         /// <summary>驱动所需的连接类型。自定义点位默认不限制。</summary>
         protected virtual Type ConnectionType => null;
 
+        internal virtual void ValidateAddress(PlcValidation checks, string path) { }
+
+        void IPlcNode.Validate(BasePlcConfig config, PlcValidation checks, string path)
+        {
+            var connection = checks.FindConnection(config, ConnectionId, ConnectionType, path);
+            ValidateArray(checks, path, false);
+            if (DataItems == null) return;
+            var names = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < DataItems.Count; i++)
+            {
+                var item = DataItems[i];
+                if (item == null) continue;
+                var child = $"{path}.DataItems[{i}]";
+                item.ValidateChild(connection, checks, child);
+                if (string.IsNullOrWhiteSpace(item.Name)) continue;
+                if (names.TryGetValue(item.Name, out int first))
+                    checks.Add(child + ".Name", $"名称 {item.Name} 与 {path}.DataItems[{first}].Name 重复。");
+                else names.Add(item.Name, i);
+            }
+        }
+
+        private void ValidateRead(PlcValidation checks, string path) => ValidateArray(checks, path, true);
+
+        private void ValidateArray(PlcValidation checks, string path, bool checkIndexes)
+        {
+            if (DataItems == null || DataItems.Count == 0)
+                checks.Add(path + ".DataItems", "数组至少需要一个子项。");
+            else
+            {
+                for (int i = 0; i < DataItems.Count; i++)
+                {
+                    if (DataItems[i] == null) checks.Add($"{path}.DataItems[{i}]", "子项不能为空。");
+                    else if (checkIndexes && DataItems[i].Index != i)
+                        checks.Add($"{path}.DataItems[{i}].Index", "请先调用 InitializeDataItems() 初始化子项索引。");
+                }
+            }
+            if (ConnectionType != null && !HasAddress)
+                checks.Add(path + ".Addr", "需要数组地址。");
+            else if (DataItems != null && DataItems.Count != 0)
+                ValidateAddress(checks, path);
+        }
+
         void IPlcNode.Bind(BasePlcConfig config, string propertyName)
         {
             if (DataItems == null || DataItems.Count == 0)
@@ -223,6 +265,14 @@ namespace MasterServer.Lib.Plc
 
         /// <summary>使用配置的默认连接读取。配置错误由 ResolveConnection 抛出。</summary>
         public bool TryRead(out T[] value) => TryRead(ResolveConnection(), out value);
+
+        /// <summary>解析绑定并读取一次，通过结果区分有效默认值、绑定、配置和通信错误。</summary>
+        public PlcReadResult<T[]> ReadResult() =>
+            PlcReadResult<T[]>.Read(ResolveConnection, ConnectionType, ValidateRead, ReadChecked);
+
+        /// <summary>显式使用指定的连接，无需绑定父配置。</summary>
+        public PlcReadResult<T[]> ReadResult(ConnectInfo connection) =>
+            PlcReadResult<T[]>.Read(() => connection, ConnectionType, ValidateRead, ReadChecked);
 
         /// <summary>开始周期性采集，仅发布有效数据。</summary>
         public virtual void StartPolling(TimeSpan interval)

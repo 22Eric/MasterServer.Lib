@@ -4,6 +4,62 @@
 
 本包提供各协议共用的配置、单点、数组、采样和连接生命周期。下方示例在内存中模拟一次通信故障，无需设备。连接真实设备时直接安装对应驱动，NuGet 会自动带入本包。
 
+## 2.3.0 候选版 · 尚未发布
+
+当前源码和本地候选包提供以下入口。使用时将核心库和所用驱动统一为 2.3.0。下文的 NuGet 安装命令和完整控制台示例仍适用于已发布的 2.2.1。
+
+### 从 XML 到首次读取
+
+沿用 S7Net 驱动说明中的 `Line` 类和 `line.xml`，引用 `MasterServer.Lib.Plc` 命名空间。将文件路径和模块名传给加载器即可完成注册、反序列化、校验和绑定，无需 IoC。**加载不连接设备，调用 ReadResult 会发起一次实际读取**，请先确认测试设备和只读地址。
+
+```csharp
+try
+{
+    var line = PlcConfig.LoadFile<Line>("line.xml", "S7Net");
+    try
+    {
+        var result = line.Speed.ReadResult();
+        if (result.IsSuccess)
+            Console.WriteLine($"速度 {result.Value}");
+        else
+            Console.Error.WriteLine($"{result.Failure} {result.Error?.Message}");
+    }
+    finally { await line.StopAsync(); }
+}
+catch (PlcConfigException ex)
+{
+    foreach (var error in ex.Errors)
+        Console.Error.WriteLine($"{error.Path} {error.Message}");
+}
+```
+
+- 流输入用 `PlcConfig.Load<Line>(stream, "S7Net", "Mc")`，由调用方释放流。模块名取自应用选择的已安装驱动。仍可先手动 `Installer.Install` 再省略模块名。类型注册在进程内共享，避免运行时并发改写 `Installer.ExtraXmlTypes`。
+- XML 禁止 DTD。文件错误、模块加载失败、无法反序列化（含未知 `xsi:type`）会直接抛出相应异常。只有解析完成后的配置检查才汇总为 `PlcConfigException.Errors`。
+- 代码构造的配置可先调用 `line.Validate()`，返回空列表表示检查通过。该操作不会绑定、修改缓存或访问设备。通过后调用原来的 `line.InitializeArrayNodes()`。检查包括连接选择与协议、驱动参数、点位地址、数组结构及同一数组内重复的非空名称，路径如 `Counts.DataItems[1].Name`。名称按大小写区分，允许无地址的展示子项和省略可选点位。现场范围与权限仍需核实。
+- 若运行时才提供连接，用 `PlcConfig.Load<Line>(stream, false, "S7Net")` 或对应的 `LoadFile` 重载，仅执行原有绑定检查。手动注册及原来的同名索引取首项行为保留。独立数组先调用 `InitializeDataItems()`，再用 `array.ReadResult(connection)`。独立连接由调用方断开。
+
+### 读写结果对照
+
+单点和数组均支持 `ReadResult()` 和 `ReadResult(connection)`。仅在 `IsSuccess` 时使用 `Value`，包括 0、false 和含零的数组。成功时 `Failure` 为 `None`，失败时通过 `Error` 查看异常。读取只检查本次连接与点位，完整点表请用 `Validate()`。
+
+| Failure | 处理方式 |
+| --- | --- |
+| Binding | 检查父配置、ConnectionId 或显式连接类型 |
+| Configuration | 检查参数、地址或数组索引，查看 PlcConfigException.Errors |
+| Timeout | 驱动抛出 TimeoutException 或套接字 TimedOut，包含内部异常链 |
+| Communication | 其他驱动、连接或响应解码失败。SDK 只报告取消或一般 I/O 错误时，查看原异常 |
+
+下表针对内置驱动在已选定连接后的行为。断线与超时在旧入口的表现相同。
+
+| 驱动 | 单点 Read 失败 | 数组 Read 失败 | 通信失败时 Write（单点 / 数组） | 写成功后更新缓存（单点 / 数组） |
+| --- | --- | --- | --- | --- |
+| S7Net | default | 抛异常 | false / false | 是 / 是 |
+| Mc | default | 空数组 | false / false | 是 / 否 |
+| Modbus TCP | default | 抛异常 | false / 可抛异常 | 否 / 否 |
+| Modbus RTU | default | 抛异常 | false / 可抛异常 | 否 / 否 |
+
+四种驱动读取有效零值时 `TryRead` 返回 true，通信失败返回 false，`ReadAsync` 失败时等待任务会抛异常。无参的旧入口在解析连接失败时可直接抛异常，包括 `TryRead(out ...)`。读取失败保留最近的有效缓存。写成功不能替代设备读回确认。自定义驱动应在 `ReadChecked` 失败时抛出异常，已被驱动吞掉的错误无法从默认值推断。
+
 ## 2.2.1 修复
 
 - 轮询开始后，手动读取成功或给 `Data` 赋值时，本轮旧结果不会再覆盖这个点位。数组按子项分别判断。通知仍按质量、`Samples`、值变化的顺序触发。回调参数表示本轮读数，此时 `Data` 可能已经更新。

@@ -29,6 +29,11 @@ namespace MasterServer.Lib.Plc.Mc
             }
         }
 
+        internal override void ValidateAddress(PlcValidation checks, string path)
+        {
+            McAddressParser.Validate<T>(checks, path, Addr, Length);
+        }
+
         protected override Type ConnectionType => typeof(McConnectInfo);
 
         protected override T[] ReadChecked(ConnectInfo connection)

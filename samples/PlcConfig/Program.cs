@@ -1,4 +1,3 @@
-using System.Xml.Serialization;
 using MasterServer.Lib.Plc;
 
 string[] modules = ["S7Net", "Mc", "Modbus", "ModbusRtu"];
@@ -10,14 +9,10 @@ if (module is null || args.Length > 1)
     return 2;
 }
 
-Installer.Install(module);
-var serializer = new XmlSerializer(typeof(Line), Installer.ExtraXmlTypes.Distinct().ToArray());
 var path = Path.Combine(AppContext.BaseDirectory, "config", module + ".xml");
-using var file = File.OpenRead(path);
-var line = (Line)serializer.Deserialize(file)!;
+var line = PlcConfig.LoadFile<Line>(path, module);
 try
 {
-    line.InitializeArrayNodes();
     if (line.Connection.Count != 1 || string.IsNullOrWhiteSpace(line.Speed.Addr) ||
         line.Counts.DataItems.Count != 2 || line.Counts.DataItems.Any(item => item.ParentConfig != line))
         throw new InvalidDataException("请检查连接、速度点和两个计数项。");

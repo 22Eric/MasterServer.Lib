@@ -26,6 +26,20 @@ namespace MasterServer.Lib.Plc.S7Net
         };
 
         // 字节寻址区在请求中使用 24 位的位偏移，DB 编号占两个字节。
+        internal static void ValidateRange<T>(PlcValidation checks, string path, string address, int db, int count)
+        {
+            if (!IsTypeSupported<T>())
+            {
+                checks.Add(path, $"不支持的 S7 数据类型 {typeof(T).Name}。");
+                return;
+            }
+            if (db < 0 || db > ushort.MaxValue) checks.Add(path + ".DB", "DB 应为 0 至 65535。");
+            if (typeof(T) == typeof(string) && (count < 1 || count > 254))
+                checks.Add(path + ".Length", "S7 字符串长度应为 1 至 254。");
+            else if (!IsValidRange<T>(address, 0, count, out _))
+                checks.Add(path + ".Addr", "请分别配置 DB 号和数字字节偏移，例如 DB=1、Addr=2，并检查完整范围。");
+        }
+
         internal static bool IsValidRange<T>(string address, int db, int count, out int start)
         {
             if (!int.TryParse(address, out start) || start < 0 || db < 0 || db > ushort.MaxValue || count < 1)

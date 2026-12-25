@@ -8,6 +8,21 @@ namespace MasterServer.Lib.Plc.Modbus
     // TCP 与 RTU 共用。校验完整区间后才允许连接，不能等到第二个分块才发现越界。
     internal static class ModbusTransfer
     {
+        internal static void ValidateRange<T>(PlcValidation checks, string path, string address, int count, ushort length)
+        {
+            var converter = DataConvert.DataConvertFactory.Instance.GetDataConverter(typeof(T));
+            if (converter == null)
+            {
+                checks.Add(path, $"不支持的 Modbus 数据类型 {typeof(T).Name}。");
+                return;
+            }
+            ushort width = converter.GetLength();
+            if (width == 0) width = length;
+            if (width == 0) checks.Add(path + ".Length", "寄存器长度必须大于零。");
+            else if (!TryRange(address, count, width, out _))
+                checks.Add(path + ".Addr", "起始地址及完整读取范围必须在 0 至 65535 内。");
+        }
+
         public static bool TryRange(string address, int count, int width, out ushort start)
         {
             return ushort.TryParse(address, out start) && count > 0 && width > 0 &&

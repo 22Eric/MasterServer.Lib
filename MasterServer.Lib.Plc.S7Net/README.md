@@ -2,6 +2,27 @@
 
 **西门子 S7 客户端 · 2.2.1 · .NET Standard 2.0**
 
+### 2.3.0 候选版（尚未发布）
+
+以下新用法需要同版驱动和核心库的源码或本地包。下文完整示例和安装命令仍适用于 NuGet 2.2.1。
+
+沿用下文的 `Line` 和 `line.xml` 时，可将 XML 加载与绑定两步合并。加载成功后无需再次调用 `InitializeArrayNodes()`。**仅在获准访问的测试设备上执行读取**。
+
+```csharp
+var line = PlcConfig.LoadFile<Line>("line.xml", "S7Net");
+try
+{
+    var result = line.Speed.ReadResult();
+    if (result.IsSuccess)
+        Console.WriteLine(result.Value);
+    else
+        Console.Error.WriteLine($"{result.Failure} {result.Error?.Message}");
+}
+finally { await line.StopAsync(); }
+```
+
+加载默认离线检查CPU、机架、槽号、DB 与数字字节偏移、位号及字符串长度。请拆分 DB 和 Addr，例如 DB="1" Addr="2"。配置错误见 `PlcConfigException.Errors` 的 Path 和 Message。代码构造的对象可先调用 `line.Validate()`。手动注册、显式连接、原读写入口继续可用。数组用 `line.Counts.ReadResult()`，只有成功时才使用 Value。
+
 按存储区、数据块号和字节偏移读写西门子 PLC。下面以 S7-1200 的 DB1 为例。
 
 ## 1. 安装

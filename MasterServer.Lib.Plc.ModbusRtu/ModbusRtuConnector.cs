@@ -22,22 +22,30 @@ namespace MasterServer.Lib.Plc.ModbusRtu
         public void Disconnect(BaseModbusConnectInfo conn) => ((ModbusRtuConnectInfo)conn).Disconnect();
         public void DisconnectAll() => _connections.DisconnectAll();
 
-        internal static (Parity Parity, StopBits StopBits) Settings(ModbusRtuConnectInfo info)
+        internal static (Parity Parity, StopBits StopBits) Settings(ModbusRtuConnectInfo info) =>
+            Settings(info, (field, error) => throw error);
+
+        internal static (Parity Parity, StopBits StopBits) Settings(ModbusRtuConnectInfo info,
+            Action<string, ArgumentException> report)
         {
             if (!byte.TryParse(info.SlaveId, out var slave) || slave < 1 || slave > 247)
-                throw new ArgumentOutOfRangeException(nameof(info.SlaveId));
-            if (string.IsNullOrWhiteSpace(info.PortName) || info.BaudRate <= 0 || info.DataBits < 5 || info.DataBits > 8)
-                throw new ArgumentException("无效的串口名称、波特率或数据位。");
+                report(nameof(info.SlaveId), new ArgumentOutOfRangeException(nameof(info.SlaveId), "站号应为 1 至 247。"));
+            if (string.IsNullOrWhiteSpace(info.PortName))
+                report(nameof(info.PortName), new ArgumentException("需要串口名称。"));
+            if (info.BaudRate <= 0)
+                report(nameof(info.BaudRate), new ArgumentException("波特率必须为正数。"));
+            if (info.DataBits < 5 || info.DataBits > 8)
+                report(nameof(info.DataBits), new ArgumentException("数据位应为 5 至 8。"));
             var parity = Parity.None;
             if (!string.IsNullOrWhiteSpace(info.Parity) &&
                 (!Enum.TryParse(info.Parity, true, out parity) || !Enum.IsDefined(typeof(Parity), parity)))
-                throw new ArgumentException("无效的校验位。", nameof(info.Parity));
+                report(nameof(info.Parity), new ArgumentException("无效的校验位。", nameof(info.Parity)));
             var bits = StopBits.One;
             if (string.Equals(info.StopBits, "One5", StringComparison.OrdinalIgnoreCase))
                 bits = StopBits.OnePointFive;
             else if (!string.IsNullOrWhiteSpace(info.StopBits) &&
                 (!Enum.TryParse(info.StopBits, true, out bits) || !Enum.IsDefined(typeof(StopBits), bits) || bits == StopBits.None))
-                throw new ArgumentException("无效的停止位。", nameof(info.StopBits));
+                report(nameof(info.StopBits), new ArgumentException("无效的停止位。", nameof(info.StopBits)));
             return (parity, bits);
         }
 

@@ -46,6 +46,13 @@ namespace MasterServer.Lib.Plc.ModbusRtu
         [XmlElement]
         public string StopBits { get; set; }
 
+        internal override void ValidateSettings(PlcValidation checks, string path)
+        {
+            if (TimeOut > int.MaxValue) checks.Add(path + ".TimeOut", "超时毫秒数超过 Int32 范围。");
+            if (!Enum.IsDefined(typeof(ModbusEndian), Endian)) checks.Add(path + ".Endian", "无效的字节序。");
+            ModbusRtuConnector.Settings(this, (field, error) => checks.Add(path + "." + field, error.Message));
+        }
+
         public override bool IsConnected()
         {
             var connector = ModbusRtuConnector.Instance;

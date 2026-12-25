@@ -103,6 +103,35 @@ public class McCompatibilityTests
         finally { info.Disconnect(); }
     }
 
+    [TestMethod]
+    public async Task LoadedXmlReadsZeroAndClosesTcpSession()
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+        var token = timeout.Token;
+        var path = Path.Combine(AppContext.BaseDirectory, "config", "Mc.xml");
+        var line = PlcConfig.LoadFile<ConfigLoadingTests.Line>(path, "Mc");
+        var info = (McConnectInfo)line.Connection.Single();
+        info.Address = IPAddress.Loopback.ToString();
+        info.Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        try
+        {
+            var first = Task.Run(() => line.Speed.ReadResult());
+            using var peer = await listener.AcceptTcpClientAsync(token);
+            var stream = peer.GetStream();
+            await Exchange(stream, token, 0x50,
+                new byte[] { 1, 4, 0, 0, 200, 0, 0, 0xA8, 1, 0 }, new byte[] { 0, 0 });
+            var result = await first.WaitAsync(token);
+            Assert.IsTrue(result.IsSuccess, result.Error?.Message);
+            Assert.AreEqual((short)0, result.Value);
+            await line.StopAsync();
+            Assert.IsFalse(info.IsConnected());
+            Assert.AreEqual(0, await stream.ReadAsync(new byte[1], token));
+        }
+        finally { info.Disconnect(); }
+    }
+
     // Echo the route and, for 4E, the serial number. Check the command, D address, count and payload.
     private static async Task Exchange(NetworkStream stream, CancellationToken token,
         int subheader, byte[] command, byte[] words)

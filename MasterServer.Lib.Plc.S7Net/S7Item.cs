@@ -47,6 +47,14 @@ namespace MasterServer.Lib.Plc.S7Net
             }
         }
 
+        internal override void ValidateAddress(PlcValidation checks, string path)
+        {
+            S7TypeHelper.ValidateRange<T>(checks, path, Addr, DB, typeof(T) == typeof(string) ? Length : 1);
+            if (!Enum.IsDefined(typeof(DataType), DataType)) checks.Add(path + ".DataType", "未知 S7 数据区。");
+            if (typeof(T) == typeof(bool) && (BitAdr < 0 || BitAdr > 7))
+                checks.Add(path + ".BitAdr", "位偏移应为 0 至 7。");
+        }
+
         protected override Type ConnectionType => typeof(S7ConnectInfo);
 
         private bool ValidAddress(out int start)

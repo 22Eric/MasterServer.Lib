@@ -15,7 +15,14 @@ namespace MasterServer.Lib.Plc
         /// </summary>
         public static List<Type> ExtraXmlTypes = new List<Type>();
 
+        internal static readonly object RegistrationLock = new object();
+
         public static void Install(string module)
+        {
+            lock (RegistrationLock) InstallCore(module);
+        }
+
+        private static void InstallCore(string module)
         {
             Assembly assembly = typeof(Installer).Assembly;
             string assemblyName = $"{assembly.GetName().Name}.{module}";

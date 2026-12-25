@@ -2,6 +2,27 @@
 
 **Modbus RTU 串口主站 · 2.2.1 · .NET Standard 2.0**
 
+### 2.3.0 候选版（尚未发布）
+
+以下新用法需要同版驱动和核心库的源码或本地包。下文完整示例和安装命令仍适用于 NuGet 2.2.1。
+
+沿用下文的 `Line` 和 `line.xml` 时，可将 XML 加载与绑定两步合并。加载成功后无需再次调用 `InitializeArrayNodes()`。**仅在获准访问的测试设备上执行读取**。
+
+```csharp
+var line = PlcConfig.LoadFile<Line>("line.xml", "ModbusRtu");
+try
+{
+    var result = line.Speed.ReadResult();
+    if (result.IsSuccess)
+        Console.WriteLine(result.Value);
+    else
+        Console.Error.WriteLine($"{result.Failure} {result.Error?.Message}");
+}
+finally { await line.StopAsync(); }
+```
+
+加载默认离线检查站号 1 至 247、串口名、波特率、数据位、校验位、停止位及完整读取范围。校验不会打开串口。配置错误见 `PlcConfigException.Errors` 的 Path 和 Message。代码构造的对象可先调用 `line.Validate()`。手动注册、显式连接、原读写入口继续可用。数组用 `line.Counts.ReadResult()`，只有成功时才使用 Value。
+
 通过串口访问 Modbus 从站。连接参数由本包提供，点位、数组和字序设置沿用 Modbus 包。
 
 ## 1. 安装

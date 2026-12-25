@@ -10,6 +10,11 @@ namespace MasterServer.Lib.Plc.Modbus
     {
         private readonly ILogger logger = LogProvider.CreateLogger(typeof(ModbusItem<T>));
 
+        internal override void ValidateAddress(PlcValidation checks, string path)
+        {
+            ModbusTransfer.ValidateRange<T>(checks, path, Addr, 1, Length);
+        }
+
         protected override Type ConnectionType => typeof(BaseModbusConnectInfo);
 
         // 保留同步 Read 的旧返回约定。轮询和 TryRead 使用能区分失败的读取路径。

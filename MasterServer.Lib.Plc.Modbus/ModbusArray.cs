@@ -7,6 +7,11 @@ namespace MasterServer.Lib.Plc.Modbus
     /// <summary>Modbus 连续寄存器或线圈。</summary>
     public class ModbusArray<T> : ArrayNode<T> where T : struct
     {
+        internal override void ValidateAddress(PlcValidation checks, string path)
+        {
+            ModbusTransfer.ValidateRange<T>(checks, path, Addr, Length, 0);
+        }
+
         protected override Type ConnectionType => typeof(BaseModbusConnectInfo);
 
         public override T[] Read(ConnectInfo connection)

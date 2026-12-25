@@ -13,8 +13,10 @@ var recovered = new TaskCompletionSource<bool>(
 
 try
 {
-    if (!count.TryRead(out var first) || first != 1) throw new InvalidOperationException();
-    Console.WriteLine($"手动读取 {first}");
+    var first = count.ReadResult();
+    if (!first.IsSuccess) throw new InvalidOperationException(first.Failure.ToString(), first.Error);
+    if (first.Value != 1) throw new InvalidOperationException();
+    Console.WriteLine($"手动读取 {first.Value}");
 
     using var samples = count.Samples.Subscribe(sample =>
     {

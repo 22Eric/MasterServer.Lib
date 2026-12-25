@@ -344,6 +344,64 @@ public class ModbusTests
         Assert.AreEqual((short)17, array.DataItems[0].Data);
     }
 
+    [TestMethod]
+    public void ReadResultDistinguishesZeroFalseTimeoutAndOffline()
+    {
+        using var point = new ModbusItem<short> { Addr = "4" };
+        using var coil = new ModbusItem<bool> { Addr = "5" };
+        Master.Registers = new ushort[] { 0 };
+        Master.CoilResponse = _ => new[] { false };
+        var zero = point.ReadResult(_connection);
+        var off = coil.ReadResult(_connection);
+        Assert.IsTrue(zero.IsSuccess && off.IsSuccess);
+        Assert.AreEqual((short)0, zero.Value);
+        Assert.IsFalse(off.Value);
+        Assert.AreEqual(PlcReadFailure.Binding, point.ReadResult().Failure);
+        Assert.AreEqual(PlcReadFailure.Binding, point.ReadResult(null!).Failure);
+        Assert.IsTrue(point.TryRead(_connection, out _));
+
+        point.Data = 17;
+        var wrapped = new IOException("read", new TimeoutException());
+        Master.ReadResponse = () => throw wrapped;
+        var failed = point.ReadResult(_connection);
+        Assert.IsFalse(failed.IsSuccess);
+        Assert.AreEqual(PlcReadFailure.Timeout, failed.Failure);
+        Assert.AreSame(wrapped, failed.Error);
+        Master.ReadResponse = () => throw new System.Net.Sockets.SocketException(
+            (int)System.Net.Sockets.SocketError.TimedOut);
+        Assert.AreEqual(PlcReadFailure.Timeout, point.ReadResult(_connection).Failure);
+        Assert.IsFalse(point.TryRead(_connection, out _));
+        Assert.AreEqual((short)0, point.Read(_connection));
+        _connection.Online = false;
+        Assert.AreEqual(PlcReadFailure.Communication, point.ReadResult(_connection).Failure);
+        Assert.AreEqual((short)17, point.Data);
+    }
+
+    [TestMethod]
+    public void ArrayReadResultPreflightsAndRetainsLastGoodValues()
+    {
+        using var array = ArrayAt<short>("65535", 2);
+        Assert.AreEqual(PlcReadFailure.Binding, array.ReadResult().Failure);
+        Assert.AreEqual(PlcReadFailure.Binding,
+            array.ReadResult(new MasterServer.Lib.Plc.Mc.McConnectInfo()).Failure);
+        var invalid = array.ReadResult(_connection);
+        Assert.AreEqual(PlcReadFailure.Configuration, invalid.Failure);
+        Assert.IsInstanceOfType<PlcConfigException>(invalid.Error);
+        Assert.AreEqual(0, Master.Requests.Count);
+
+        array.Addr = "0";
+        array.ParentConfig = new Config { Connection = new() { _connection } };
+        Master.Registers = new ushort[] { 0, 7 };
+        var read = array.ReadResult();
+        Assert.IsTrue(read.IsSuccess);
+        CollectionAssert.AreEqual(new short[] { 0, 7 }, read.Value);
+        Master.ReadResponse = () => throw new TimeoutException();
+        Assert.AreEqual(PlcReadFailure.Timeout, array.ReadResult().Failure);
+        Assert.ThrowsException<TimeoutException>(() => array.Read(_connection));
+        Assert.IsFalse(array.TryRead(_connection, out _));
+        Assert.AreEqual((short)7, array.DataItems[1].Data);
+    }
+
     private sealed class Config : BasePlcConfig { }
 
     private static ModbusArray<T> ArrayAt<T>(string address, int length) where T : struct

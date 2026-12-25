@@ -10,6 +10,7 @@ namespace MasterServer.Lib.Plc
     internal interface IPlcNode
     {
         void Bind(BasePlcConfig config, string propertyName);
+        void Validate(BasePlcConfig config, PlcValidation checks, string path);
         Task StopPollingAsync();
     }
 
@@ -28,6 +29,34 @@ namespace MasterServer.Lib.Plc
                     property.GetValue(this) is IPlcNode node)
                     yield return (property.Name, node);
             }
+        }
+
+        /// <summary>离线检查完整配置，收集所有已知问题。不会绑定点位、打开连接或更改缓存。</summary>
+        public IReadOnlyList<PlcConfigError> Validate()
+        {
+            var checks = new PlcValidation();
+            var ids = new Dictionary<string, int>(StringComparer.Ordinal);
+            for (int i = 0; i < (Connection?.Count ?? 0); i++)
+            {
+                var path = $"Connection[{i}]";
+                var connection = Connection[i];
+                if (connection == null)
+                {
+                    checks.Add(path, "连接不能为空。");
+                    continue;
+                }
+                if (string.IsNullOrWhiteSpace(connection.Id))
+                {
+                    if (Connection.Count > 1) checks.Add(path + ".Id", "多连接配置需要 Id。");
+                }
+                else if (ids.TryGetValue(connection.Id, out int previous))
+                    checks.Add(path + ".Id", $"与 Connection[{previous}].Id 重复。");
+                else ids.Add(connection.Id, i);
+
+                checks.CheckConnection(connection, path);
+            }
+            foreach (var entry in Nodes()) entry.Node.Validate(this, checks, entry.Name);
+            return checks.Errors;
         }
 
         /// <summary>校验顶层点位并绑定父配置。未配置的可选点位和数组内的展示项可省略。</summary>
@@ -61,7 +90,7 @@ namespace MasterServer.Lib.Plc
             }
             else
             {
-                selected = Connection.SingleOrDefault(c => c.Id == id);
+                selected = Connection.SingleOrDefault(c => c != null && c.Id == id);
             }
             if (selected == null || (expected != null && !expected.IsInstanceOfType(selected)))
                 throw new InvalidOperationException($"点位 {name} 没有匹配的连接 {id} ({expected?.Name})。");

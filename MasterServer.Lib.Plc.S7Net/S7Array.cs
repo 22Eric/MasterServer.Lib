@@ -44,6 +44,12 @@ namespace MasterServer.Lib.Plc.S7Net
             return CacheRead(Decode(result, Length));
         }
 
+        internal override void ValidateAddress(PlcValidation checks, string path)
+        {
+            S7TypeHelper.ValidateRange<T>(checks, path, Addr, DB, Length);
+            if (!Enum.IsDefined(typeof(DataType), DataType)) checks.Add(path + ".DataType", "未知 S7 数据区。");
+        }
+
         protected override Type ConnectionType => typeof(S7ConnectInfo);
 
         internal static T[] Decode(object result, int length)

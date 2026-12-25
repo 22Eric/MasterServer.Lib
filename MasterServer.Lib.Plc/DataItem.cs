@@ -133,6 +133,34 @@ namespace MasterServer.Lib.Plc
         /// <summary>驱动所需的连接类型。自定义点位默认不限制。</summary>
         protected virtual Type ConnectionType => null;
 
+        internal virtual void ValidateAddress(PlcValidation checks, string path) { }
+
+        void IPlcNode.Validate(BasePlcConfig config, PlcValidation checks, string path)
+        {
+            checks.FindConnection(config, ConnectionId, ConnectionType, path);
+            ValidateRead(checks, path);
+        }
+
+        internal void ValidateChild(ConnectInfo connection, PlcValidation checks, string path)
+        {
+            // Display-only children inherit the array position and need no address.
+            if (!string.IsNullOrWhiteSpace(Addr)) ValidateAddress(checks, path);
+            if (connection == null) return;
+            if (!string.IsNullOrWhiteSpace(ConnectionId) && ConnectionId != connection.Id)
+                checks.Add(path + ".ConnectionId", "子项必须与数组使用同一连接。");
+            if (ConnectionType != null && !ConnectionType.IsInstanceOfType(connection))
+                checks.Add(path, "子项的协议与数组连接不匹配。");
+        }
+
+        private void ValidateRead(PlcValidation checks, string path)
+        {
+            if (GetType() == typeof(DataItem<T>))
+                checks.Add(path, "缺少具体点位类型，请检查 xsi:type。");
+            if (ConnectionType != null && string.IsNullOrWhiteSpace(Addr))
+                checks.Add(path + ".Addr", "需要点位地址。");
+            else ValidateAddress(checks, path);
+        }
+
         void IPlcNode.Bind(BasePlcConfig config, string propertyName)
         {
             if (GetType() == typeof(DataItem<T>))
@@ -216,6 +244,14 @@ namespace MasterServer.Lib.Plc
 
         /// <summary>使用配置的默认连接读取。配置错误由 ResolveConnection 抛出。</summary>
         public bool TryRead(out T value) => TryRead(ResolveConnection(), out value);
+
+        /// <summary>解析绑定并读取一次，通过结果区分有效默认值、绑定、配置和通信错误。</summary>
+        public PlcReadResult<T> ReadResult() =>
+            PlcReadResult<T>.Read(ResolveConnection, ConnectionType, ValidateRead, ReadChecked);
+
+        /// <summary>显式使用指定的连接，无需绑定父配置。</summary>
+        public PlcReadResult<T> ReadResult(ConnectInfo connection) =>
+            PlcReadResult<T>.Read(() => connection, ConnectionType, ValidateRead, ReadChecked);
 
         /// <summary>开始周期性采集，仅发布有效数据。</summary>
         public virtual void StartPolling(TimeSpan interval)

@@ -29,4 +29,7 @@
     <PackageReference Include="MasterServer.Lib.Plc.S7Net" Version="[$(PlcPackageVersion)]" />
     <PackageReference Include="MasterServer.Lib.Plc.Mc" Version="[$(PlcPackageVersion)]" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="../samples/PlcConfig/config/*.xml" Link="config/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

@@ -35,6 +35,15 @@ namespace MasterServer.Lib.Plc.S7Net
         [XmlElement]
         public short Slot { get; set; } = 1;
 
+        internal override void ValidateSettings(PlcValidation checks, string path)
+        {
+            checks.CheckNetwork(this, Port, path);
+            if (TimeOut > int.MaxValue) checks.Add(path + ".TimeOut", "超时毫秒数超过 Int32 范围。");
+            if (Rack < 0) checks.Add(path + ".Rack", "机架号不能为负。");
+            if (Slot < 0) checks.Add(path + ".Slot", "槽号不能为负。");
+            if (!System.Enum.IsDefined(typeof(CpuType), CpuType)) checks.Add(path + ".CpuType", "未知 CPU 类型。");
+        }
+
         /// <summary>
         /// 是否已连接
         /// </summary>

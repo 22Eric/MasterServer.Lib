@@ -70,6 +70,13 @@ namespace MasterServer.Lib.Plc.Mc
             return TimeOut > ushort.MaxValue ? ushort.MaxValue : (ushort)TimeOut;
         }
 
+        internal override void ValidateSettings(PlcValidation checks, string path)
+        {
+            checks.CheckNetwork(this, Port, path);
+            try { GetRequestFrameName(); }
+            catch (NotSupportedException error) { checks.Add(path + ".RequestFrame", error.Message); }
+        }
+
         /// <summary>
         /// 是否已连接
         /// </summary>
