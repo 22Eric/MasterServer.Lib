@@ -14,18 +14,26 @@ using System.Threading;
 
 namespace MasterServer.Lib.Ioc
 {
+    /// <summary>管理应用的 Autofac 根容器。启动时注册一次，退出前结束业务作用域并调用 Shutdown。</summary>
     public class ServiceInstaller
     {
         // Retain the public fields for callers that customize the builder before registration.
+        /// <summary>【高级】构建前用于手动注册的构建器。重启容器时需重新注册。</summary>
         public static ContainerBuilder ContainerBuilder = new ContainerBuilder();
+        /// <summary>【兼容】当前根容器，未初始化时为 null。业务操作优先使用 BeginLifetimeScope。</summary>
         public static IContainer ServiceContainer = null;
         private static readonly object Gate = new object();
         private static ILoggerFactory _installedFactory;
         private static bool _changing;
 
+        /// <summary>按名称或文件路径加载程序集并扫描标记的服务。已有程序集对象时优先使用 RegisterAssemblies。</summary>
+        /// <param name="assembleNames">程序集名称或路径，相对路径基于应用程序目录。</param>
         public static void RegisterToIocFromAssembly(params string[] assembleNames) =>
             RegisterToIocFromAssembly(null, assembleNames);
 
+        /// <summary>导入服务集合并按名称或路径扫描程序集。重新初始化前先调用 Shutdown。</summary>
+        /// <param name="services">要导入的服务集合，无需导入时可传 null。</param>
+        /// <param name="assembleNames">程序集名称或路径，相对路径基于应用程序目录。</param>
         public static void RegisterToIocFromAssembly(IServiceCollection services, params string[] assembleNames)
         {
             if (assembleNames == null) throw new ArgumentNullException(nameof(assembleNames));
@@ -45,7 +53,9 @@ namespace MasterServer.Lib.Ioc
             return Assembly.Load(name);
         }
 
-        /// <summary>只构建一个根容器。重新初始化前需调用 Shutdown。</summary>
+        /// <summary>【推荐】导入服务集合并扫描指定程序集，构建唯一的根容器。重新注册前先调用 Shutdown。</summary>
+        /// <param name="services">要导入的服务集合，无需导入时可传 null。</param>
+        /// <param name="assemblies">要扫描的程序集，不能包含空项。</param>
         public static void RegisterAssemblies(IServiceCollection services, params Assembly[] assemblies)
         {
             if (assemblies == null) throw new ArgumentNullException(nameof(assemblies));
@@ -93,25 +103,36 @@ namespace MasterServer.Lib.Ioc
             finally { lock (Gate) _changing = false; }
         }
 
-        /// <summary>创建独立作用域。使用方负责释放作用域。</summary>
+        /// <summary>【推荐】创建独立业务作用域。异步操作完成后由调用方释放。</summary>
+        /// <returns>供本次业务使用的子作用域。</returns>
         public static ILifetimeScope BeginLifetimeScope()
         {
             var root = Volatile.Read(ref ServiceContainer) ?? throw new InvalidOperationException("容器尚未初始化。");
             return root.BeginLifetimeScope();
         }
 
+        /// <summary>从根容器解析服务。作用域服务宜在 BeginLifetimeScope 返回的作用域内解析。</summary>
+        /// <typeparam name="T">已注册的服务类型。</typeparam>
+        /// <returns>已注册的服务。容器未初始化时返回类型默认值。</returns>
         public static T Resolve<T>()
         {
             var root = Volatile.Read(ref ServiceContainer);
             return root == null ? default(T) : root.Resolve<T>();
         }
 
+        /// <summary>按 Order 升序从根容器解析服务。</summary>
+        /// <typeparam name="T">已注册的服务类型。</typeparam>
+        /// <returns>服务列表，容器未初始化时为空。</returns>
         public static IEnumerable<T> ResolveList<T>()
         {
             var root = Volatile.Read(ref ServiceContainer);
             return root == null ? Array.Empty<T>() : ResolveList<T>(root);
         }
 
+        /// <summary>按 Order 升序从指定作用域解析服务。</summary>
+        /// <typeparam name="T">已注册的服务类型。</typeparam>
+        /// <param name="scope">解析服务的业务作用域。</param>
+        /// <returns>属于该作用域的服务列表。</returns>
         public static IEnumerable<T> ResolveList<T>(ILifetimeScope scope)
         {
             if (scope == null) throw new ArgumentNullException(nameof(scope));
@@ -120,7 +141,7 @@ namespace MasterServer.Lib.Ioc
                 .Select(m => m.Value).ToList();
         }
 
-        /// <summary>释放根容器及其拥有的服务。调用前应先结束所有业务作用域。</summary>
+        /// <summary>释放根容器及其拥有的服务。调用前先结束业务作用域，重启时重新注册服务。</summary>
         public static void Shutdown()
         {
             IContainer root;

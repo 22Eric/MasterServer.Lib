@@ -4,13 +4,12 @@ using System.Text;
 
 namespace MasterServer.Lib.Plc.Modbus.DataConvert
 {
+    /// <summary>【高级】按点位类型或名称选择 Modbus 寄存器转换器。</summary>
     public class DataConvertFactory
     {
         private static readonly Lazy<DataConvertFactory> _instance = new Lazy<DataConvertFactory>(() => new DataConvertFactory());
 
-        /// <summary>
-        /// 获取单例实例
-        /// </summary>
+        /// <summary>进程共享的转换器注册表。</summary>
         public static DataConvertFactory Instance => _instance.Value;
 
         private IDictionary<string, IDataConverter> converters = new Dictionary<string, IDataConverter>();
@@ -26,6 +25,9 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             this.Register("UShort", new UShortConvert());
         }
 
+        /// <summary>按数据类型查找首个匹配的转换器。</summary>
+        /// <param name="t">需要匹配的 .NET 类型。</param>
+        /// <returns>匹配的转换器，未找到时返回 null。</returns>
         public IDataConverter GetDataConverter(Type t)
         {
             foreach (var convert in converters.Values)
@@ -38,6 +40,9 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return null;
         }
 
+        /// <summary>按注册名称查找转换器，忽略大小写。</summary>
+        /// <param name="type">注册时使用的转换器名称。</param>
+        /// <returns>匹配的转换器，未找到时返回 null。</returns>
         public IDataConverter GetDataConverter(string type)
         {
             foreach (string name in converters.Keys)
@@ -50,10 +55,9 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return null;
         }
 
-        /// <summary>
-        /// 注册
-        /// </summary>
-        /// <param name="converter"></param>
+        /// <summary>使用唯一名称注册转换器。请在启动时注册，避免在读写期间修改注册表。</summary>
+        /// <param name="name">唯一的转换器名称。</param>
+        /// <param name="converter">待注册的转换器实例。</param>
         public void Register(string name, IDataConverter converter)
         {
             converters.Add(name, converter);

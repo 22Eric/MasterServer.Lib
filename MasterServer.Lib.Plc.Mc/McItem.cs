@@ -6,19 +6,15 @@ using System.Text;
 
 namespace MasterServer.Lib.Plc.Mc
 {
-    /// <summary>
-    /// MC协议数据项
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
+    /// <summary>三菱 MC 单点。同步读取推荐使用 ReadResult。</summary>
+    /// <typeparam name="T">点位数据的类型。</typeparam>
     public class McItem<T> : DataItem<T>
     {
         private static readonly ILogger logger = LogProvider.CreateLogger(typeof(McItem<T>));
 
-        /// <summary>
-        /// 读取数据
-        /// </summary>
-        /// <param name="connection"></param>
-        /// <returns></returns>
+        /// <summary>【兼容】同步读取单点，通信失败时可能返回类型默认值。推荐使用 <see cref="DataItem{T}.ReadResult(ConnectInfo)"/> 区分成功与失败。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <returns>读取值，请勿仅凭返回值判断通信状态。</returns>
         public override T Read(ConnectInfo connection)
         {
             try { return ReadChecked(connection); }
@@ -34,8 +30,12 @@ namespace MasterServer.Lib.Plc.Mc
             McAddressParser.Validate<T>(checks, path, Addr, typeof(T) == typeof(string) ? Length : 1);
         }
 
+        /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(McConnectInfo);
 
+        /// <summary>【高级】执行一次读取。驱动失败时应抛出异常，供 ReadResult、TryRead 和轮询识别。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <returns>本次成功读取的值。</returns>
         protected override T ReadChecked(ConnectInfo connection)
         {
             var result = McConnector.Instance.Execute(connection, ReadValueFromClient);
@@ -43,12 +43,10 @@ namespace MasterServer.Lib.Plc.Mc
             return CacheRead(result);
         }
 
-        /// <summary>
-        /// 写入数据
-        /// </summary>
-        /// <param name="connection"></param>
-        /// <param name="value"></param>
-        /// <returns></returns>
+        /// <summary>将指定值写入设备。写入后如需确认，请重新读取。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <param name="value">要写入的值。</param>
+        /// <returns>驱动报告写入成功时返回 true。</returns>
         public override bool Write(ConnectInfo connection, T value)
         {
             try
@@ -77,11 +75,7 @@ namespace MasterServer.Lib.Plc.Mc
             catch (EncoderFallbackException) { return false; }
         }
 
-        /// <summary>
-        /// 从客户端读取数据
-        /// </summary>
-        /// <param name="client"></param>
-        /// <returns></returns>
+        // 从客户端读取数据
         private T ReadValueFromClient(McpX client)
         {
             var type = typeof(T);
@@ -124,12 +118,7 @@ namespace MasterServer.Lib.Plc.Mc
             throw new NotSupportedException($"McpX 不支持读取类型 {type.FullName}");
         }
 
-        /// <summary>
-        /// 向客户端写入数据
-        /// </summary>
-        /// <param name="client"></param>
-        /// <param name="value"></param>
-        /// <returns></returns>
+        // 向客户端写入数据
         private bool WriteValueToClient(McpX client, T value)
         {
             var type = typeof(T);

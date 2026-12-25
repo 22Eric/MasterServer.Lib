@@ -7,9 +7,12 @@ using System.Runtime.CompilerServices;
 
 namespace MasterServer.Lib.Utils
 {
+    /// <summary>通过反射复制对象属性和查询元素类型。</summary>
     public class ReflectionUtils
     {
-        /// <summary>按名称复制公开实例属性。保留引用共享和循环，值类型按值复制。</summary>
+        /// <summary>将源对象的可复制属性深拷贝到已有目标对象。请使用具有兼容属性的类型。</summary>
+        /// <param name="source">要复制属性的源对象。</param>
+        /// <param name="target">接收属性值的已有对象。</param>
         public static void DeepCopyProperties(object source, object target)
         {
             if (source == null || target == null || ReferenceEquals(source, target)) return;
@@ -100,6 +103,9 @@ namespace MasterServer.Lib.Utils
             public int GetHashCode(object obj) => RuntimeHelpers.GetHashCode(obj);
         }
 
+        /// <summary>获取数组元素类型或唯一的泛型实参。</summary>
+        /// <param name="collectionType">要查询的集合或数组类型。</param>
+        /// <returns>元素类型，无法确定时返回 null。</returns>
         public static Type GetElementType(Type collectionType)
         {
             if (collectionType.IsArray) return collectionType.GetElementType();

@@ -2,6 +2,10 @@
 
 **Autofac 服务注册与作用域 · 2.1.1 · .NET Standard 2.0**
 
+**2.1.2 候选版（尚未发布）**　随包提供中文 XML 智能提示，保留原有调用方式。下文安装命令仍使用已发布的 2.1.1。
+
+启动时用 `RegisterAssemblies` 扫描已有程序集。处理独立任务时用 `BeginLifetimeScope` 创建作用域，任务结束后释放。`Scoped` 在同一作用域内共享实例。
+
 用特性扫描业务程序集，把 Microsoft 依赖注入集合和 Autofac 注册合并到同一个容器。适用于需要按请求、窗口或设备任务管理对象生命周期的应用。
 
 本版使用 Autofac.Extensions.DependencyInjection 11.0.3、Autofac.Extras.DynamicProxy 8.1.1 和 Microsoft.Extensions.DependencyInjection 10.0.16。若宿主锁定了依赖，请核对 Autofac 9.3.5、Castle.Core 5.2.1 的最低版本要求。原有注册和解析方法不变。

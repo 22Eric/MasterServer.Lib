@@ -3,12 +3,13 @@
 	<PropertyGroup>
 		<TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <VersionPrefix>2.3.0</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>PLC 通信基础库，提供 XML 点位配置、单点和数组读写接口以及数据变化订阅。</Description>
-    <PackageReleaseNotes>新增 PlcConfig 简化 XML 加载、Validate 离线校验和 ReadResult 单点与数组读取结果。保留手工注册、原绑定和读写入口。</PackageReleaseNotes>
+    <PackageReleaseNotes>新增 PlcConfig 简化 XML 加载、Validate 离线校验和 ReadResult 单点与数组读取结果。保留手工注册、原绑定和读写入口。随包附带中文 XML 智能提示。</PackageReleaseNotes>
 
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>

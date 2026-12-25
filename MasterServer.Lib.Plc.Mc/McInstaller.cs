@@ -4,9 +4,7 @@ using System.Text;
 
 namespace MasterServer.Lib.Plc.Mc
 {
-    /// <summary>
-    /// MC协议安装器
-    /// </summary>
+    /// <summary>注册三菱 MC 的 XML 类型。应用加载时使用模块名 Mc。</summary>
     public class McInstaller : Installer
     {
         static McInstaller()

@@ -4,20 +4,14 @@ using System.Text;
 
 namespace MasterServer.Lib.Plc.Modbus.DataConvert
 {
-    /// <summary>
-    /// NModbus提供的对寄存器读写方法，只包括ushort类型，需要对ushort进行进行转换。
-    /// 封装转换类型
-    /// </summary>
+    /// <summary>【高级】在本地寄存器缓冲区和 .NET 值之间转换，操作不会访问设备。</summary>
     public class ModbusConvert
     {
-        /// <summary>
-        /// 赋值string
-        /// </summary>
-        /// <param name="src">目标缓冲区</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="value">要写入的字符串</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
-        /// <returns></returns>
+        /// <summary>向寄存器缓冲区写入 UTF-8 字符串。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="value">要写入的值。</param>
+        /// <param name="reverse">是否交换每个寄存器内的两个字节，默认 false。</param>
         public static void SetString(ushort[] src, int start, string value, bool reverse = false)
         {
             // 参数验证
@@ -42,14 +36,12 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             ushorts.CopyTo(src, start);
         }
 
-        /// <summary>
-        /// 获取string
-        /// </summary>
-        /// <param name="src">源数据</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="len">长度</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
-        /// <returns></returns>
+        /// <summary>从寄存器缓冲区读取 UTF-8 字符串。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="len">要解码的寄存器数量。</param>
+        /// <param name="reverse">是否交换每个寄存器内的两个字节，默认 false。</param>
+        /// <returns>读取的 UTF-8 字符串。</returns>
         public static string GetString(ushort[] src, int start, int len, bool reverse = false)
         {
             // 参数验证
@@ -72,13 +64,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return res;
         }
 
-        /// <summary>
-        /// 赋值Real类型数据
-        /// </summary>
-        /// <param name="src">目标缓冲区</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="value">要写入的值</param>
-        /// <param name="reverse">是否翻转16位字序，默认为false</param>
+        /// <summary>向寄存器缓冲区写入单精度浮点数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="value">要写入的值。</param>
+        /// <param name="reverse">是否反转 16 位寄存器的排列顺序，默认 false。</param>
         public static void SetReal(ushort[] src, int start, float value, bool reverse = false)
         {
             // 参数验证
@@ -107,13 +97,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             }
         }
 
-        /// <summary>
-        /// 获取float类型数据
-        /// </summary>
-        /// <param name="src">源数据</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="reverse">是否翻转16位字序，默认为false</param>
-        /// <returns></returns>
+        /// <summary>从寄存器缓冲区读取单精度浮点数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="reverse">是否反转 16 位寄存器的排列顺序，默认 false。</param>
+        /// <returns>读取的单精度浮点数。</returns>
         public static float GetReal(ushort[] src, int start, bool reverse = false)
         {
             // 参数验证
@@ -145,13 +133,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return res;
         }
 
-        /// <summary>
-        /// 赋值Short类型数据
-        /// </summary>
-        /// <param name="src">目标缓冲区</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="value">要写入的值</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
+        /// <summary>向寄存器缓冲区写入有符号 16 位整数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="value">要写入的值。</param>
+        /// <param name="reverse">是否交换每个寄存器内的两个字节，默认 false。</param>
         public static void SetShort(ushort[] src, int start, short value, bool reverse = false)
         {
             byte[] bytes = BitConverter.GetBytes(value);
@@ -160,13 +146,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             dest.CopyTo(src, start);
         }
 
-        /// <summary>
-        /// 赋值Int类型数据（int32）
-        /// </summary>
-        /// <param name="src">目标缓冲区</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="value">要写入的值</param>
-        /// <param name="reverse">是否翻转16位字序，默认为false</param>
+        /// <summary>向寄存器缓冲区写入有符号 32 位整数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="value">要写入的值。</param>
+        /// <param name="reverse">是否反转 16 位寄存器的排列顺序，默认 false。</param>
         public static void SetInt(ushort[] src, int start, int value, bool reverse = false)
         {
             // 参数验证
@@ -195,13 +179,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             }
         }
 
-        /// <summary>
-        /// 获取double类型数据
-        /// </summary>
-        /// <param name="src">源数据</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
-        /// <returns></returns>
+        /// <summary>从寄存器缓冲区读取双精度浮点数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="reverse">是否反转 16 位寄存器的排列顺序，默认 false。</param>
+        /// <returns>读取的双精度浮点数。</returns>
         public static double GetDouble(ushort[] src, int start, bool reverse = false)
         {
             ushort[] temp = new ushort[4];
@@ -215,13 +197,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return res;
         }
 
-        /// <summary>
-        /// 赋值Double类型数据
-        /// </summary>
-        /// <param name="src">目标缓冲区</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="value">要写入的值</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
+        /// <summary>向寄存器缓冲区写入双精度浮点数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="value">要写入的值。</param>
+        /// <param name="reverse">是否反转 16 位寄存器的排列顺序，默认 false。</param>
         public static void SetDouble(ushort[] src, int start, double value, bool reverse = false)
         {
             byte[] bytes = BitConverter.GetBytes(value);
@@ -231,13 +211,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             dest.CopyTo(src, start);
         }
 
-        /// <summary>
-        /// 获取short类型数据
-        /// </summary>
-        /// <param name="src">源数据</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
-        /// <returns></returns>
+        /// <summary>从寄存器缓冲区读取有符号 16 位整数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="reverse">是否交换每个寄存器内的两个字节，默认 false。</param>
+        /// <returns>读取的有符号 16 位整数。</returns>
         public static short GetShort(ushort[] src, int start, bool reverse = false)
         {
             ushort[] temp = new ushort[1];
@@ -246,13 +224,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return res;
         }
 
-        /// <summary>
-        /// 获取int类型数据（int32）
-        /// </summary>
-        /// <param name="src">源数据</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="reverse">是否翻转16位字序，默认为false</param>
-        /// <returns></returns>
+        /// <summary>从寄存器缓冲区读取有符号 32 位整数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="reverse">是否反转 16 位寄存器的排列顺序，默认 false。</param>
+        /// <returns>读取的有符号 32 位整数。</returns>
         public static int GetInt(ushort[] src, int start, bool reverse = false)
         {
             // 参数验证
@@ -284,13 +260,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return res;
         }
 
-        /// <summary>
-        /// 赋值UShort类型数据
-        /// </summary>
-        /// <param name="src">目标缓冲区</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="value">要写入的值</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
+        /// <summary>向寄存器缓冲区写入无符号 16 位整数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="value">要写入的值。</param>
+        /// <param name="reverse">是否交换每个寄存器内的两个字节，默认 false。</param>
         public static void SetUShort(ushort[] src, int start, ushort value, bool reverse = false)
         {
             byte[] bytes = BitConverter.GetBytes(value);
@@ -298,13 +272,11 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             ushort[] dest = Bytes2Ushorts(bytes, reverse); dest.CopyTo(src, start);
         }
 
-        /// <summary>
-        /// 获取ushort数据类型
-        /// </summary>
-        /// <param name="src">源数据</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
-        /// <returns></returns>
+        /// <summary>从寄存器缓冲区读取无符号 16 位整数。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="reverse">是否交换每个寄存器内的两个字节，默认 false。</param>
+        /// <returns>读取的无符号 16 位整数。</returns>
         public static ushort GetUShort(ushort[] src, int start, bool reverse = false)
         {
             ushort[] temp = new ushort[1];
@@ -313,14 +285,12 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return res;
         }
 
-        /// <summary>
-        /// 获取布尔数组
-        /// </summary>
-        /// <param name="src">源数据</param>
-        /// <param name="start">起始位置</param>
-        /// <param name="num">布尔值数量</param>
-        /// <param name="reverse">是否翻转字节序，默认为false</param>
-        /// <returns></returns>
+        /// <summary>按指定寄存器数量读取并展开布尔值。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="num">要展开的寄存器数量，每个寄存器包含 16 位。</param>
+        /// <param name="reverse">是否交换每个寄存器内的两个字节，默认 false。</param>
+        /// <returns>从所选寄存器展开的位数组。</returns>
         public static bool[] GetBools(ushort[] src, int start, int num, bool reverse = false)
         {
             ushort[] temp = new ushort[num];
@@ -332,6 +302,10 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return res;
         }
 
+        /// <summary>在指定寄存器位置写入布尔值，会替换整个寄存器。</summary>
+        /// <param name="src">读写使用的寄存器缓冲区。</param>
+        /// <param name="start">首个寄存器的零基索引。</param>
+        /// <param name="value">要写入的值。</param>
         public static void SetBool(ushort[] src, int start, bool value)
         {
             byte[] bytes = BitConverter.GetBytes(value);
@@ -429,11 +403,9 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             return dest;
         }
 
-        /// <summary>
-        /// 测试SetString方法
-        /// </summary>
-        /// <param name="testValue">测试字符串</param>
-        /// <returns>返回测试结果</returns>
+        /// <summary>在内存中验证字符串的写入和读回。</summary>
+        /// <param name="testValue">用于内存往返测试的值。</param>
+        /// <returns>测试结果文本。</returns>
         public static string TestSetString(string testValue = "Hello")
         {
             try
@@ -471,11 +443,9 @@ namespace MasterServer.Lib.Plc.Modbus.DataConvert
             }
         }
 
-        /// <summary>
-        /// 测试SetReal和GetReal方法的16位翻转功能
-        /// </summary>
-        /// <param name="testValue">测试浮点数值</param>
-        /// <returns>返回测试结果</returns>
+        /// <summary>在内存中验证单精度数反序写入与读回。</summary>
+        /// <param name="testValue">用于内存往返测试的值。</param>
+        /// <returns>测试结果文本。</returns>
         public static string TestSetRealReverse(float testValue = 3.14159f)
         {
             try

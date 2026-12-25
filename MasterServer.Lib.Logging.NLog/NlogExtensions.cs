@@ -6,17 +6,13 @@ using System;
 
 namespace MasterServer.Lib.Logging
 {
-    /// <summary>
-    /// NLog 日志扩展方法
-    /// </summary>
+    /// <summary>在依赖注入或独立应用中配置 NLog 日志。</summary>
     public static class NlogExtensions
     {
         private static readonly object Gate = new object();
         private static ILoggerFactory _ownedFactory;
 
-        /// <summary>
-        /// 关闭 NLog，确保所有异步日志被写出
-        /// </summary>
+        /// <summary>刷新日志，释放独立初始化的日志工厂并关闭全局 NLog。请先停止写日志的任务。</summary>
         public static void ShutdownNLog()
         {
             lock (Gate)
@@ -33,12 +29,11 @@ namespace MasterServer.Lib.Logging
             }
         }
 
-        /// <summary>
-        ///
-        /// </summary>
-        /// <param name="services">服务集合</param>
-        /// <param name="configFile">NLog 配置文件路径（可选，为空时使用默认配置）</param>
-        /// <returns>服务集合</returns>
+        /// <summary>【推荐】为服务集合配置 NLog，清除此前注册的日志提供程序。</summary>
+        /// <param name="services">要配置日志的服务集合。</param>
+        /// <param name="configFile">NLog 配置文件路径，留空使用内置配置。</param>
+        /// <param name="monthsToKeep">内置配置的日志保留月数，默认三个月。</param>
+        /// <returns>原服务集合，可继续注册其他服务。</returns>
         public static IServiceCollection AddNlog(this IServiceCollection services, string configFile = null, int monthsToKeep = 3)
         {
             try
@@ -72,12 +67,11 @@ namespace MasterServer.Lib.Logging
             return services;
         }
 
-        /// <summary>
-        /// 不需要依赖注入时，初始化Nlog
-        /// </summary>
-        /// <param name="configFile"></param>
-        /// <param name="logDirectory"></param>
-        /// <param name="minLevel"></param>
+        /// <summary>在独立应用中初始化 NLog 并安装日志工厂。应用退出时调用 ShutdownNLog。</summary>
+        /// <param name="configFile">NLog 配置文件路径，留空使用内置配置。</param>
+        /// <param name="logDirectory">内置配置的日志目录，默认为 logs。</param>
+        /// <param name="minLevel">内置配置的最低日志级别，默认 Debug。</param>
+        /// <param name="monthsToKeep">内置配置的日志保留月数，默认三个月。</param>
         public static void InitializeNLog(string configFile = null, string logDirectory = "logs", NLog.LogLevel minLevel = null, int monthsToKeep = 3)
         {
             lock (Gate)
@@ -99,13 +93,7 @@ namespace MasterServer.Lib.Logging
             }
         }
 
-        /// <summary>
-        /// 创建默认的 NLog 配置（控制台 + 文件，异步写入）
-        /// </summary>
-        /// <param name="logDirectory">日志目录（可选，默认为 logs）</param>
-        /// <param name="minLevel">最小日志级别（可选，默认为 Debug）</param>
-        /// <param name="monthsToKeep">保留多少个月的日志文件（可选，默认为 3）</param>
-        /// <returns>NLog 配置</returns>
+        // 创建默认的 NLog 配置（控制台 + 文件，异步写入）
         private static NLog.Config.LoggingConfiguration CreateDefaultNLogConfiguration(string logDirectory = "logs", NLog.LogLevel minLevel = null, int monthsToKeep = 3)
         {
             minLevel = minLevel ?? NLog.LogLevel.Debug;

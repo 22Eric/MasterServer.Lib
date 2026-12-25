@@ -4,14 +4,10 @@ using System.Collections.Generic;
 
 namespace MasterServer.Lib.Plc.S7Net
 {
-    /// <summary>
-    /// S7类型帮助类
-    /// </summary>
+    /// <summary>【高级】检查 S7 可读类型及其与底层变量类型的对应关系。</summary>
     public static class S7TypeHelper
     {
-        /// <summary>
-        /// 类型到VarType的映射
-        /// </summary>
+        // 类型到VarType的映射
         private static readonly Dictionary<Type, VarType> TypeToVarTypeMap = new Dictionary<Type, VarType>
         {
             { typeof(bool), VarType.Bit },
@@ -62,12 +58,10 @@ namespace MasterServer.Lib.Plc.S7Net
             return start + bytes <= 0x200000;
         }
 
-        /// <summary>
-        /// 根据.NET类型获取对应的S7 VarType
-        /// </summary>
-        /// <param name="type">.NET类型</param>
-        /// <returns>S7 VarType</returns>
-        /// <exception cref="NotSupportedException">不支持的类型时抛出异常</exception>
+        /// <summary>将 .NET 类型映射为 S7 变量类型。</summary>
+        /// <param name="type">待检查的数据类型。</param>
+        /// <returns>对应的 S7 变量类型。</returns>
+        /// <exception cref="NotSupportedException">类型没有对应的 S7 映射。</exception>
         public static VarType GetVarType(Type type)
         {
             if (TypeToVarTypeMap.TryGetValue(type, out VarType varType))
@@ -77,31 +71,26 @@ namespace MasterServer.Lib.Plc.S7Net
             throw new NotSupportedException($"不支持的数据类型: {type.Name}");
         }
 
-        /// <summary>
-        /// 根据泛型类型T获取对应的S7 VarType
-        /// </summary>
-        /// <typeparam name="T">泛型类型</typeparam>
-        /// <returns>S7 VarType</returns>
+        /// <summary>获取泛型参数对应的 S7 变量类型。</summary>
+        /// <typeparam name="T">需要映射的 .NET 数据类型。</typeparam>
+        /// <returns>对应的 S7 变量类型。</returns>
+        /// <exception cref="NotSupportedException">类型没有对应的 S7 映射。</exception>
         public static VarType GetVarType<T>()
         {
             return GetVarType(typeof(T));
         }
 
-        /// <summary>
-        /// 检查类型是否支持
-        /// </summary>
-        /// <param name="type">.NET类型</param>
-        /// <returns>是否支持</returns>
+        /// <summary>判断驱动能否转换给定类型。</summary>
+        /// <param name="type">待检查的数据类型。</param>
+        /// <returns>有对应的 S7 类型映射时为 true。</returns>
         public static bool IsTypeSupported(Type type)
         {
             return TypeToVarTypeMap.ContainsKey(type);
         }
 
-        /// <summary>
-        /// 检查泛型类型是否支持
-        /// </summary>
-        /// <typeparam name="T">泛型类型</typeparam>
-        /// <returns>是否支持</returns>
+        /// <summary>检查泛型参数是否有对应的 S7 变量类型。</summary>
+        /// <typeparam name="T">需要映射的 .NET 数据类型。</typeparam>
+        /// <returns>有对应映射时为 true。</returns>
         public static bool IsTypeSupported<T>()
         {
             return IsTypeSupported(typeof(T));

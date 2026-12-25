@@ -6,6 +6,8 @@
 
 以下新用法需要同版驱动和核心库的源码或本地包。下文完整示例和安装命令仍适用于 NuGet 2.2.1。
 
+候选包附带中文 XML 智能提示。例如 SlaveId 提示站号范围，Parity 和 StopBits 提示可选值。点位由同版 Modbus 包提供。
+
 沿用下文的 `Line` 和 `line.xml` 时，可将 XML 加载与绑定两步合并。加载成功后无需再次调用 `InitializeArrayNodes()`。**仅在获准访问的测试设备上执行读取**。
 
 ```csharp

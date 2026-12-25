@@ -4,7 +4,8 @@ using System;
 
 namespace MasterServer.Lib.Plc.Modbus
 {
-    /// <summary>Modbus 连续寄存器或线圈。</summary>
+    /// <summary>Modbus 连续数组，长度取自 DataItems 的元素数。</summary>
+    /// <typeparam name="T">数组元素的类型。</typeparam>
     public class ModbusArray<T> : ArrayNode<T> where T : struct
     {
         internal override void ValidateAddress(PlcValidation checks, string path)
@@ -12,8 +13,12 @@ namespace MasterServer.Lib.Plc.Modbus
             ModbusTransfer.ValidateRange<T>(checks, path, Addr, Length, 0);
         }
 
+        /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(BaseModbusConnectInfo);
 
+        /// <summary>【兼容】同步读取数组，通信失败时会抛出异常。推荐使用 <see cref="ArrayNode{T}.ReadResult(ConnectInfo)"/> 区分成功与失败。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <returns>读取值，请勿仅凭返回值判断通信状态。</returns>
         public override T[] Read(ConnectInfo connection)
         {
             var conn = (BaseModbusConnectInfo)connection;
@@ -43,6 +48,10 @@ namespace MasterServer.Lib.Plc.Modbus
             });
         }
 
+        /// <summary>将从起始位置开始的连续数据写入设备。绑定或通信错误可能抛出异常。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <param name="data">从起始位置连续写入的数据，数量应在 1 到数组长度之间。</param>
+        /// <returns>驱动报告写入成功时返回 true。</returns>
         public override bool Write(ConnectInfo connection, T[] data)
         {
             if (!CanWrite(data)) return false;

@@ -4,9 +4,7 @@ using System.Text;
 
 namespace MasterServer.Lib.Plc.S7Net
 {
-    /// <summary>
-    /// S7装配器
-    /// </summary>
+    /// <summary>注册西门子 S7 的 XML 类型。应用加载时使用模块名 S7Net。</summary>
     public class S7Installer : Installer
     {
         static S7Installer()

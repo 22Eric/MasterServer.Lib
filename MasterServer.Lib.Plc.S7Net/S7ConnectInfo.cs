@@ -6,32 +6,22 @@ using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc.S7Net
 {
-    /// <summary>
-    /// 西门子plc连接信息
-    /// </summary>
+    /// <summary>西门子 S7 连接参数，需与设备的 CPU、机架号和槽号匹配。</summary>
     public class S7ConnectInfo : ConnectInfo
     {
-        /// <summary>
-        /// 设备类型
-        /// </summary>
+        /// <summary>S7 CPU 型号，默认 S71200。</summary>
         [XmlElement]
         public CpuType CpuType { get; set; } = CpuType.S71200;
 
-        /// <summary>
-        /// 端口号，默认102
-        /// </summary>
+        /// <summary>S7 通信端口，默认 102。</summary>
         [XmlElement]
         public int Port { get; set; } = 102;
 
-        /// <summary>
-        /// Rack编号
-        /// </summary>
+        /// <summary>CPU 所在机架号，默认 0。</summary>
         [XmlElement]
         public short Rack { get; set; } = 0;
 
-        /// <summary>
-        /// Slot编号
-        /// </summary>
+        /// <summary>CPU 所在槽号，默认 1。</summary>
         [XmlElement]
         public short Slot { get; set; } = 1;
 
@@ -44,10 +34,8 @@ namespace MasterServer.Lib.Plc.S7Net
             if (!System.Enum.IsDefined(typeof(CpuType), CpuType)) checks.Add(path + ".CpuType", "未知 CPU 类型。");
         }
 
-        /// <summary>
-        /// 是否已连接
-        /// </summary>
-        /// <returns></returns>
+        /// <summary>检查当前会话状态，实际可用性以读取结果为准。</summary>
+        /// <returns>会话报告已连接时返回 true。</returns>
         public override bool IsConnected()
         {
             var connector = S7Connector.Instance;

@@ -6,37 +6,27 @@ using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc.S7Net
 {
-    /// <summary>
-    /// S7数据项
-    /// </summary>
-    /// <typeparam name="T"></typeparam>
+    /// <summary>西门子 S7 单点。同步读取推荐使用 ReadResult。</summary>
+    /// <typeparam name="T">点位数据的类型。</typeparam>
     public class S7Item<T> : DataItem<T>
     {
         private readonly ILogger _logger = LogProvider.CreateLogger<S7Item<T>>();
 
-        /// <summary>
-        /// 数据块类型（DB/M/I/Q等）
-        /// </summary>
+        /// <summary>点位存储区域，默认数据块。</summary>
         [XmlAttribute]
         public DataType DataType { get; set; } = DataType.DataBlock;
 
-        /// <summary>
-        /// 数据块编号（对于DB类型）
-        /// </summary>
+        /// <summary>数据块编号。例如 DB1.DBW2 应设置 DB 为 1、Addr 为字符串 2。</summary>
         [XmlAttribute]
         public int DB { get; set; } = 1;
 
-        /// <summary>
-        /// 位地址（对于bool类型）
-        /// </summary>
+        /// <summary>布尔点在字节中的位偏移，范围 0 至 7。</summary>
         [XmlAttribute]
         public int BitAdr { get; set; }
 
-        /// <summary>
-        /// 读取数据
-        /// </summary>
-        /// <param name="connection"></param>
-        /// <returns></returns>
+        /// <summary>【兼容】同步读取单点，通信失败时可能返回类型默认值。推荐使用 <see cref="DataItem{T}.ReadResult(ConnectInfo)"/> 区分成功与失败。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <returns>读取值，请勿仅凭返回值判断通信状态。</returns>
         public override T Read(ConnectInfo connection)
         {
             try { return ReadChecked(connection); }
@@ -55,6 +45,7 @@ namespace MasterServer.Lib.Plc.S7Net
                 checks.Add(path + ".BitAdr", "位偏移应为 0 至 7。");
         }
 
+        /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(S7ConnectInfo);
 
         private bool ValidAddress(out int start)
@@ -64,6 +55,9 @@ namespace MasterServer.Lib.Plc.S7Net
                 (typeof(T) != typeof(bool) || (BitAdr >= 0 && BitAdr < 8));
         }
 
+        /// <summary>【高级】执行一次读取。驱动失败时应抛出异常，供 ReadResult、TryRead 和轮询识别。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <returns>本次成功读取的值。</returns>
         protected override T ReadChecked(ConnectInfo connection)
         {
             if (!ValidAddress(out int start)) throw new ArgumentOutOfRangeException(nameof(Addr));
@@ -74,12 +68,10 @@ namespace MasterServer.Lib.Plc.S7Net
             return CacheRead((T)Convert.ChangeType(result, typeof(T)));
         }
 
-        /// <summary>
-        /// 写入数据
-        /// </summary>
-        /// <param name="connection"></param>
-        /// <param name="value"></param>
-        /// <returns></returns>
+        /// <summary>将指定值写入设备。写入后如需确认，请重新读取。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <param name="value">要写入的值。</param>
+        /// <returns>驱动报告写入成功时返回 true。</returns>
         public override bool Write(ConnectInfo connection, T value)
         {
             try

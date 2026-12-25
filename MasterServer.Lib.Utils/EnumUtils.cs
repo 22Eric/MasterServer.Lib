@@ -8,16 +8,12 @@ using System.Threading.Tasks;
 
 namespace MasterServer.Lib.Utils
 {
-    /// <summary>
-    /// 枚举帮助类
-    /// </summary>
+    /// <summary>将枚举转换为可供界面绑定的选项。</summary>
     public class EnumUtils
     {
-        /// <summary>
-        /// 解析枚举
-        /// </summary>
-        /// <typeparam name="T"></typeparam>
-        /// <returns></returns>
+        /// <summary>读取枚举常量，优先使用 Description 特性作为显示文本。</summary>
+        /// <typeparam name="T">要枚举的枚举类型。</typeparam>
+        /// <returns>数值和显示文本列表。枚举值须可转换为 Int32。</returns>
         public static List<KeyValuePair<int, string>> Parse<T>() where T : Enum
         {
             List<KeyValuePair<int, string>> list = new List<KeyValuePair<int, string>>();

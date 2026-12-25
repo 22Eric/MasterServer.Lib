@@ -3,10 +3,11 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <PackageId>MasterServer.Lib.Logging</PackageId>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.1.1</VersionPrefix>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <VersionPrefix>2.1.2</VersionPrefix>
     <!--版本号-->
     <Description>支持动态绑定宿主日志工厂的 Microsoft.Extensions.Logging 日志抽象。</Description>
-    <PackageReleaseNotes>升级 Microsoft.Extensions.Logging.Abstractions 至 10.0.16，日志工厂绑定方式不变。</PackageReleaseNotes>
+    <PackageReleaseNotes>随包附带中文 XML 智能提示，说明常用入口、参数及返回值。保留原 API。</PackageReleaseNotes>
     <AssemblyName>MasterServer.Lib.Logging</AssemblyName>
     <Authors>dengjianhua</Authors>
 

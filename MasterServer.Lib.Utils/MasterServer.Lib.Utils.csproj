@@ -3,13 +3,14 @@
 	<PropertyGroup>
 		<TargetFramework>netstandard2.1</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.1.1</VersionPrefix>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <VersionPrefix>2.1.2</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Utils</AssemblyName>
     <Authors>dengjianhua</Authors>
 
     <Description>提供加解密、枚举转换、反射复制及序列化工具。</Description>
-    <PackageReleaseNotes>升级 BCrypt.Net-Next 至 4.2.1，验证旧版生成的密码哈希。</PackageReleaseNotes>
+    <PackageReleaseNotes>随包附带中文 XML 智能提示，说明常用入口、参数及返回值。保留原 API。</PackageReleaseNotes>
 
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>

@@ -6,7 +6,8 @@ using System.Threading.Tasks;
 
 namespace MasterServer.Lib.Plc
 {
-    /// <summary>一次轮询的结果。失败时 Value 无效，点位保留上次成功的值。</summary>
+    /// <summary>一次轮询样本，包含采样时间、读取值和错误。</summary>
+    /// <typeparam name="T">采样值类型。</typeparam>
     public sealed class PollingSample<T>
     {
         internal PollingSample(T value, Exception error)
@@ -16,9 +17,13 @@ namespace MasterServer.Lib.Plc
             Timestamp = DateTimeOffset.UtcNow;
         }
 
+        /// <summary>本轮读数。仅在 IsGood 为 true 时使用。</summary>
         public T Value { get; }
+        /// <summary>本轮失败时的异常，成功时为空。</summary>
         public Exception Error { get; }
+        /// <summary>本轮读取是否成功，与数值是否发生变化无关。</summary>
         public bool IsGood => Error == null;
+        /// <summary>创建样本时的 UTC 时间。</summary>
         public DateTimeOffset Timestamp { get; }
     }
 

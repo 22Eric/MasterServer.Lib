@@ -7,8 +7,10 @@ using System.Threading;
 
 namespace MasterServer.Lib.Plc.ModbusRtu
 {
+    /// <summary>【高级】管理 Modbus RTU 会话。普通应用直接调用点位读写即可。</summary>
     public class ModbusRtuConnector : IModbusConnector
     {
+        /// <summary>进程共享的连接器实例。</summary>
         public static ModbusRtuConnector Instance { get; } = new ModbusRtuConnector();
         private ModbusRtuConnector() { }
 
@@ -16,10 +18,19 @@ namespace MasterServer.Lib.Plc.ModbusRtu
             new ConnectionManager<ModbusRtuConnectInfo, IModbusMaster>(
                 c => (c.PortName, c.BaudRate, c.DataBits, c.Parity, c.StopBits, c.SlaveId), Open);
 
+        /// <summary>查询现有连接状态，不主动建立连接。</summary>
+        /// <param name="conn">显式指定的匹配协议的设备连接。</param>
+        /// <returns>当前会话报告已连接时返回 true。</returns>
         public bool Connected(BaseModbusConnectInfo conn) =>
             conn is ModbusRtuConnectInfo rtu && _connections.Connected(rtu);
+        /// <summary>【高级】建立或复用会话。普通读取推荐使用点位的 ReadResult。</summary>
+        /// <param name="bconn">显式指定的匹配协议的设备连接。</param>
+        /// <returns>由会话管理的共享客户端，请勿自行释放。</returns>
         public IModbusMaster Connect(BaseModbusConnectInfo bconn) => _connections.Connect((ModbusRtuConnectInfo)bconn);
+        /// <summary>等待当前读写完成后断开指定连接，下次访问时可重新建立。</summary>
+        /// <param name="conn">显式指定的匹配协议的设备连接。</param>
         public void Disconnect(BaseModbusConnectInfo conn) => ((ModbusRtuConnectInfo)conn).Disconnect();
+        /// <summary>断开此连接器管理的所有会话，可能影响其他设备的读写。</summary>
         public void DisconnectAll() => _connections.DisconnectAll();
 
         internal static (Parity Parity, StopBits StopBits) Settings(ModbusRtuConnectInfo info) =>

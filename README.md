@@ -4,7 +4,7 @@ MasterServer.Lib 是一组用于 .NET 自动化应用的类库。本仓库是九
 
 **当前发布基线**　PLC 2.2.1，基础库 2.1.1。轮询缓存、数组配置校验、MC 驱动和 IoC 代理依赖已更新。详见 [NuGet 版本对照](docs/NUGET-BASELINE.md)。
 
-**源码候选版**　PLC 2.3.0 尚未发布。可以用 [PlcConfig](samples/PlcConfig/Program.cs) 一步加载并绑定 XML，用 `Validate()` 定位配置错误，用 `ReadResult()` 区分有效零值与读取失败。详见[核心库的读写对照](MasterServer.Lib.Plc/README.md#读写结果对照)。基础库保持 2.1.1。
+**源码候选版**　PLC 2.3.0 尚未发布。可以用 [PlcConfig](samples/PlcConfig/Program.cs) 一步加载并绑定 XML，用 `Validate()` 定位配置错误，用 `ReadResult()` 区分有效零值与读取失败。详见[核心库的读写对照](MasterServer.Lib.Plc/README.md#读写结果对照)。基础库 2.1.2 尚未发布。九个候选包均附带中文 XML 智能提示，可查看参数、返回值和[入口选择建议](MasterServer.Lib.Plc/README.md#在编辑器里选择-api)。
 
 ## 快速开始
 

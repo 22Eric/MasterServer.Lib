@@ -30,6 +30,13 @@ python eng/verify_plc.py
 - 如需保留候选包，可加 `--release artifacts/plc` 和 `--infrastructure-release artifacts/libs`，要求输出目录尚不存在。这些参数只复制文件。
 - 修改对外方法、默认行为、驱动配置或依赖时同步更新包 README、测试、[架构记录](ARCHITECTURE.md)和[第三方声明](THIRD-PARTY-NOTICES.md)。避免提交现场 XML、凭据、内部日志及生成物。
 
+## API 注释和兼容性
+
+- 九个包的公开类型、成员及可重写扩展点使用中文 XML 注释。补全具体的 `summary`、`param`、`typeparam` 和非 void 方法的 `returns`。写明单位、默认值、失败表现及资源归属，重载的替代方案用带签名的 `see cref` 链接。不要用空标签或关闭 CS1591 通过检查。
+- 按[架构记录](ARCHITECTURE.md#api-兼容与升级计划)标记入口。推荐提示属于文档。更改可见性、加入编译警告或删除成员时，另行评估调用方、迁移路径及版本边界。
+- `python -B eng/verify_plc.py` 检查每个 DLL 旁的同名 XML。测试项目为检查包引用而复制 XML。源码与消费端均通过反射核对说明、参数、返回值、推荐链接和兼容特性。新增公开签名形式时同步扩展 [ApiDocumentationTests](MasterServer.Lib.Plc.Tests/ApiDocumentationTests.cs) 的文档 ID 检查。
+- 人工检查时，在独立项目引用本地候选包，悬停查看单点及数组的两个 Read 重载、ReadResult、PlcConfig.LoadFile 和 ServiceInstaller.BeginLifetimeScope。确认描述与实际行为一致。不同 IDE 对列表和链接的呈现可能不同。
+
 ## 自动化与发布边界
 
 [自动检查](.github/workflows/verify-plc.yml)用于 main 推送和同库 PR，不获取发布凭据。[手动工作流](.github/workflows/publish-nuget.yml)只接受本仓库受保护的 main 分支。先选包组，再选择操作。

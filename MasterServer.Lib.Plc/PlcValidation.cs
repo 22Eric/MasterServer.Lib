@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace MasterServer.Lib.Plc
 {
-    /// <summary>一个配置错误。Path 使用配置属性名及从零开始的索引。</summary>
+    /// <summary>一项配置错误，包含出错位置和原因。</summary>
     public sealed class PlcConfigError
     {
         internal PlcConfigError(string path, string message)
@@ -12,17 +12,22 @@ namespace MasterServer.Lib.Plc
             Message = message;
         }
 
+        /// <summary>配置属性路径，列表下标从零开始，例如 Counts.DataItems[1].Name。</summary>
         public string Path { get; }
+        /// <summary>错误原因与修正提示。</summary>
         public string Message { get; }
+        /// <summary>合并配置路径与错误原因。</summary>
+        /// <returns>便于显示的诊断文本。</returns>
         public override string ToString() => $"{Path}: {Message}";
     }
 
-    /// <summary>XML 已解析，但配置未通过完整校验。</summary>
+    /// <summary>XML 已解析但完整校验失败。请遍历 Errors 查看各项问题。</summary>
     public sealed class PlcConfigException : InvalidOperationException
     {
         internal PlcConfigException(IReadOnlyList<PlcConfigError> errors)
             : base(string.Join(Environment.NewLine, errors)) => Errors = errors;
 
+        /// <summary>本次离线校验发现的配置问题。</summary>
         public IReadOnlyList<PlcConfigError> Errors { get; }
     }
 

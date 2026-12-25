@@ -2,6 +2,10 @@
 
 **为类库接入宿主日志 · 2.1.1 · .NET Standard 2.0**
 
+**2.1.2 候选版（尚未发布）**　随包提供中文 XML 智能提示，保留原有调用方式。下文安装命令仍使用已发布的 2.1.1。
+
+用 `LogProvider.CreateLogger<T>()` 创建日志器。宿主退出时用 `TryResetLoggerFactory` 解除自己的绑定，工厂由创建方释放。
+
 业务代码可提前创建 Microsoft.Extensions.Logging 的 ILogger。应用启动后只需绑定一次日志工厂，已创建的记录器也会使用当前工厂。
 
 ## 安装

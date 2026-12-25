@@ -46,6 +46,10 @@ def assembly_path(name):
     return f"lib/{framework}/{name}.dll"
 
 
+def documentation_path(name):
+    return assembly_path(name).removesuffix(".dll") + ".xml"
+
+
 def dotnet(*args):
     subprocess.run(["dotnet", *args], cwd=ROOT, check=True)
 
@@ -93,8 +97,12 @@ def check_graph(artifacts, project, kind, feed):
             if restored.read_bytes() != package.read_bytes():
                 raise SystemExit(f"{project}: restored a different copy of {key}")
             with ZipFile(package) as archive:
-                if output.read_bytes() != archive.read(assembly_path(name)):
+                assembly = assembly_path(name)
+                if output.read_bytes() != archive.read(assembly):
                     raise SystemExit(f"{project}: unexpected assembly for {key}")
+                xml = documentation_path(name)
+                if (restored.parent / xml).read_bytes() != archive.read(xml):
+                    raise SystemExit(f"{project}: unexpected restored documentation for {key}")
 
 
 def check_materials(archive, name, metadata, commit):
@@ -110,7 +118,9 @@ def check_materials(archive, name, metadata, commit):
         raise SystemExit(f"Invalid license, attribution or repository metadata: {name}")
     docs = {"LICENSE": ROOT / "LICENSE", "THIRD-PARTY-NOTICES.md": ROOT / "THIRD-PARTY-NOTICES.md",
             "README.md": ROOT / name / "README.md"}
-    expected = {*docs, "_rels/.rels", "[Content_Types].xml", f"{name}.nuspec", assembly_path(name)}
+    assembly = assembly_path(name)
+    xml = documentation_path(name)
+    expected = {*docs, "_rels/.rels", "[Content_Types].xml", f"{name}.nuspec", assembly, xml}
     files = archive.namelist()
     extra = set(files) - expected
     if (len(files) != len(expected) + 1 or len(extra) != 1 or not expected.issubset(files)
@@ -147,6 +157,8 @@ def check_packages(source, feed, commit):
             tested = source / "bin" / TESTS / "release" / f"{name}.dll"
             if archive.read(assembly_path(name)) != tested.read_bytes():
                 raise SystemExit(f"Untested assembly: {name}")
+            if archive.read(documentation_path(name)) != tested.with_suffix(".xml").read_bytes():
+                raise SystemExit(f"Untested documentation: {name}")
         shutil.copyfile(package, feed / package.name)
 
 

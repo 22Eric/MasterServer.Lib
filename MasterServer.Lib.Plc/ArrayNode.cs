@@ -12,6 +12,8 @@ using Microsoft.Extensions.Logging;
 
 namespace MasterServer.Lib.Plc
 {
+    /// <summary>连续点位数组的基类。读取推荐使用 ReadResult，变化通知请订阅 DataChanged。</summary>
+    /// <typeparam name="T">数组元素的类型。</typeparam>
     public abstract class ArrayNode<T> : IDisposable, IPlcNode where T : struct
     {
         // Reactive相关字段
@@ -22,6 +24,8 @@ namespace MasterServer.Lib.Plc
         private T[] _lastData = new T[0];
         private volatile Thread _pollUpdateThread;
 
+        /// <summary>按名称精确匹配第一个子项，未找到时返回 null。重复名称可用 Validate 检查。</summary>
+        /// <param name="name">子项名称，区分大小写。</param>
         public DataItem<T> this[string name]
         {
             get
@@ -30,93 +34,69 @@ namespace MasterServer.Lib.Plc
             }
         }
 
-        /// <summary>
-        /// 数组数据类型
-        /// </summary>
+        /// <summary>数组类型，即元素类型对应的一维数组。</summary>
         [XmlIgnore]
         public Type ArrayDataType
         { get { return typeof(T[]); } }
 
-        /// <summary>
-        /// 父配置引用，用于自动解析连接
-        /// </summary>
+        /// <summary>由配置绑定的父对象，供无参读写解析连接。</summary>
         [XmlIgnore]
         public BasePlcConfig ParentConfig { get; set; }
 
-        /// <summary>所选连接的 Id。只有一个连接时可以省略。</summary>
+        /// <summary>所用连接的 Id，多连接时须明确指定且大小写一致。数组子项继承父数组的连接。</summary>
         [XmlAttribute]
         public string ConnectionId { get; set; }
 
-        /// <summary>
-        /// 描述
-        /// </summary>
+        /// <summary>数组用途说明。</summary>
         [XmlAttribute]
         public string Desc { get; set; }
 
-        /// <summary>
-        /// 是否订阅
-        /// </summary>
+        /// <summary>供宿主读取的订阅标记。实际采集需调用 StartPolling。</summary>
         [XmlAttribute]
         public bool IsSubscribe { get; set; } = false;
 
-        /// <summary>
-        /// 可见性。用于界面
-        /// </summary>
+        /// <summary>供界面使用的可见性标记。</summary>
         [XmlAttribute]
         public bool IsVisible { get; set; } = false;
 
-        /// <summary>
-        /// 名称
-        /// </summary>
+        /// <summary>数组名称，用于业务识别与诊断。</summary>
         [XmlAttribute]
         public string Name { get; set; }
 
-        /// <summary>
-        /// 起始地址
-        /// </summary>
+        /// <summary>连续读取的起始地址，格式由驱动决定。</summary>
         [XmlAttribute]
         public string Addr { get; set; }
 
-        /// <summary>
-        /// 采集间隔ms
-        /// </summary>
+        /// <summary>配置中的采集间隔，单位为毫秒。启动轮询时请显式传入时间间隔。</summary>
         [XmlAttribute]
         public int PollInterval { get; set; } = 300;
 
-        /// <summary>
-        /// 数据
-        /// </summary>
+        /// <summary>按设备顺序排列的子项，至少填写一项。仅展示数组元素时可省略子项地址。</summary>
         [XmlElement("DataItem")]
         public List<DataItem<T>> DataItems { get; set; }
 
-        /// <summary>
-        /// 数据长度
-        /// </summary>
+        /// <summary>数组元素数量，由 DataItems 的项数决定。</summary>
         [XmlIgnore]
         public int Length
         { get { return DataItems.Count; } }
 
-        /// <summary>
-        /// 数组变化详细信息流 - 包含哪些元素发生了变化
-        /// </summary>
+        /// <summary>数组值变化时发布变化位置和完整数组。需要每轮采样时请订阅 Samples。</summary>
         [XmlIgnore]
         public IObservable<ArrayChangeInfo<T>> DataChanged => _arrayChangeInfoSubject.AsObservable();
 
-        /// <summary>
-        /// 是否正在轮询
-        /// </summary>
+        /// <summary>当前是否处于轮询状态。</summary>
         [XmlIgnore]
         public bool IsPolling => _polling.IsRunning;
 
-        /// <summary>轮询首次结果及质量变化。true 表示成功，false 表示失败。</summary>
+        /// <summary>通知首次采样结果和后续质量变化。成功为 true，失败为 false。</summary>
         [XmlIgnore]
         public IObservable<bool> PollingQualityChanged => _polling.QualityChanged;
 
-        /// <summary>每次采样的值、质量、时间和错误。仅成功采样更新缓存。</summary>
+        /// <summary>【推荐】每轮采样都通知。先检查 IsGood，再读取样本自身的 Value 或 Error。</summary>
         [XmlIgnore]
         public IObservable<PollingSample<T[]>> Samples => _polling.Samples;
 
-        /// <summary>驱动所需的连接类型。自定义点位默认不限制。</summary>
+        /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected virtual Type ConnectionType => null;
 
         internal virtual void ValidateAddress(PlcValidation checks, string path) { }
@@ -176,13 +156,16 @@ namespace MasterServer.Lib.Plc
             InitializeDataItems();
         }
 
-        /// <summary>部分协议也允许给每个子项分别配置地址。</summary>
+        /// <summary>【高级】判断驱动是否已获得读取所需的起始地址。</summary>
         protected virtual bool HasAddress => !string.IsNullOrWhiteSpace(Addr);
 
-        /// <summary>连续写入允许写前缀，但不能超过配置的点位数量。</summary>
+        /// <summary>【高级】检查写入元素数量是否在配置范围内。</summary>
+        /// <param name="data">从起始位置连续写入的数据，数量应在 1 到数组长度之间。</param>
+        /// <returns>至少写入一项且未超过子项总数时返回 true。</returns>
         protected bool CanWrite(T[] data) => data != null && data.Length > 0 &&
             DataItems != null && data.Length <= DataItems.Count;
 
+        /// <summary>为子项分配索引和连接归属。独立创建数组时请在读写前调用，绑定配置时自动执行。</summary>
         public void InitializeDataItems()
         {
             if (DataItems != null)
@@ -200,31 +183,28 @@ namespace MasterServer.Lib.Plc
             }
         }
 
-        /// <summary>
-        /// 读取值
-        /// </summary>
-        /// <returns></returns>
+        /// <summary>【兼容】同步读取数组，通信失败时可能抛异常或返回空数组。推荐使用 <see cref="ArrayNode{T}.ReadResult(ConnectInfo)"/> 区分成功与失败。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <returns>读取值，请勿仅凭返回值判断通信状态。</returns>
         public abstract T[] Read(ConnectInfo connection);
 
-        /// <summary>
-        /// 读取值（无参数，自动解析连接）
-        /// </summary>
-        /// <returns></returns>
+        /// <summary>【兼容】同步读取数组，通信失败时可能抛异常或返回空数组。推荐使用 <see cref="ArrayNode{T}.ReadResult()"/> 区分成功与失败。</summary>
+        /// <returns>读取值，请勿仅凭返回值判断通信状态。</returns>
         public virtual T[] Read()
         {
             var conn = ResolveConnection();
             return Read(conn);
         }
 
-        /// <summary>
-        /// 写入
-        /// </summary>
-        /// <param name="data"></param>
+        /// <summary>将从起始位置开始的连续数据写入设备。绑定或通信错误可能抛出异常。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <param name="data">从起始位置连续写入的数据，数量应在 1 到数组长度之间。</param>
+        /// <returns>驱动报告写入成功时返回 true。</returns>
         public abstract bool Write(ConnectInfo connection, T[] data);
 
-        /// <summary>
-        /// 写入
-        /// </summary>
+        /// <summary>将从起始位置开始的连续数据写入设备。绑定或通信错误可能抛出异常。</summary>
+        /// <param name="data">从起始位置连续写入的数据，数量应在 1 到数组长度之间。</param>
+        /// <returns>驱动报告写入成功时返回 true。</returns>
         public bool Write(IEnumerable<T> data)
         {
             if (data == null) throw new ArgumentNullException(nameof(data));
@@ -233,20 +213,23 @@ namespace MasterServer.Lib.Plc
             return Write(conn, arr);
         }
 
-        /// <summary>
-        /// 解析连接信息
-        /// </summary>
-        /// <returns></returns>
+        /// <summary>根据父配置和连接标识解析设备，未绑定或协议不匹配时抛出异常。</summary>
+        /// <returns>匹配的设备连接。</returns>
         protected virtual ConnectInfo ResolveConnection()
         {
             if (ParentConfig == null) throw new InvalidOperationException("未设置点位 ParentConfig。");
             return ParentConfig.ResolveConnection(ConnectionId, ConnectionType, Name);
         }
 
-        /// <summary>读取失败时抛出异常，供 TryRead 和异步采集区分故障与有效的默认值。</summary>
+        /// <summary>【高级】执行一次读取。驱动失败时应抛出异常，供 ReadResult、TryRead 和轮询识别。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <returns>本次成功读取的值。</returns>
         protected virtual T[] ReadChecked(ConnectInfo connection) => Read(connection);
 
-        /// <summary>读取指定连接。返回 false 时请忽略输出值，最后一次有效数据保持不变。</summary>
+        /// <summary>【推荐】使用指定连接读取，只需判断成功与否时使用。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <param name="value">成功时接收读数，失败时为类型默认值。</param>
+        /// <returns>读取成功时返回 true，失败时忽略输出值。</returns>
         public bool TryRead(ConnectInfo connection, out T[] value)
         {
             try
@@ -263,51 +246,59 @@ namespace MasterServer.Lib.Plc
             }
         }
 
-        /// <summary>使用配置的默认连接读取。配置错误由 ResolveConnection 抛出。</summary>
+        /// <summary>【推荐】使用已绑定连接读取。解析连接失败仍会抛出异常。只需判断成功与否时使用。</summary>
+        /// <param name="value">成功时接收读数，失败时为类型默认值。</param>
+        /// <returns>读取成功时返回 true，失败时忽略输出值。</returns>
         public bool TryRead(out T[] value) => TryRead(ResolveConnection(), out value);
 
-        /// <summary>解析绑定并读取一次，通过结果区分有效默认值、绑定、配置和通信错误。</summary>
+        /// <summary>【推荐】使用已绑定的连接读取一次，区分有效值、绑定错误、配置错误、超时和其他通信故障。</summary>
+        /// <returns>先检查 IsSuccess，成功时取 Value，失败时查看 Failure 和 Error。</returns>
         public PlcReadResult<T[]> ReadResult() =>
             PlcReadResult<T[]>.Read(ResolveConnection, ConnectionType, ValidateRead, ReadChecked);
 
-        /// <summary>显式使用指定的连接，无需绑定父配置。</summary>
+        /// <summary>【推荐】使用显式连接读取一次，区分有效值、绑定错误、配置错误、超时和其他通信故障。</summary>
+        /// <param name="connection">显式指定的匹配协议的设备连接。</param>
+        /// <returns>先检查 IsSuccess，成功时取 Value，失败时查看 Failure 和 Error。</returns>
         public PlcReadResult<T[]> ReadResult(ConnectInfo connection) =>
             PlcReadResult<T[]>.Read(() => connection, ConnectionType, ValidateRead, ReadChecked);
 
-        /// <summary>开始周期性采集，仅发布有效数据。</summary>
+        /// <summary>启动周期采集。每轮读取和通知完成后再等待指定间隔。</summary>
+        /// <param name="interval">每轮结束后的等待时间，至少一毫秒且总毫秒数不超过 Int32 上限。</param>
         public virtual void StartPolling(TimeSpan interval)
         {
             _polling.Start(interval, ReadAsync, OnDataReceived, ReportPollingError);
         }
 
-        /// <summary>停止采集，丢弃尚未完成的轮询结果。</summary>
+        /// <summary>请求停止轮询。若需等待在途操作完成，请使用 StopPollingAsync。</summary>
         public virtual void StopPolling() => _ = _polling.StopAsync();
 
-        /// <summary>请求停止并等待在途读取和通知完成。</summary>
+        /// <summary>【推荐】停止轮询并等待在途读写和通知结束，请在采样回调外等待。</summary>
+        /// <returns>轮询停止后完成的任务。</returns>
         public Task StopPollingAsync() => _polling.StopAsync();
 
         Task IPlcNode.StopPollingAsync() => Task.WhenAll(
             (DataItems ?? Enumerable.Empty<DataItem<T>>()).Select(item => item.StopPollingAsync())
                 .Append(StopPollingAsync()));
 
-        /// <summary>异步读取。通信失败时任务以异常结束。</summary>
+        /// <summary>异步读取一次，读取失败时等待任务会抛出异常。</summary>
+        /// <returns>成功时提供本次读数的任务。</returns>
         public virtual Task<T[]> ReadAsync()
         {
             if (_polling.IsSampling) return Task.FromResult(ReadChecked(ResolveConnection()));
             return Task.Run(() => ReadChecked(ResolveConnection()));
         }
 
-        /// <summary>驱动返回完整数组。直接读取立即更新子项，轮询将在确认本轮仍有效后提交。</summary>
+        /// <summary>【高级】驱动成功读取后提交缓存。轮询期间由采集流程确认样本有效后提交。</summary>
+        /// <param name="value">本次读取的数据。</param>
+        /// <returns>原样返回传入的读数。</returns>
         protected internal T[] CacheRead(T[] value)
         {
             if (!_polling.IsSampling) UpdateDataItems(value);
             return value;
         }
 
-        /// <summary>
-        /// 处理接收到的数据
-        /// </summary>
-        /// <param name="newData"></param>
+        /// <summary>【高级】处理成功的轮询读数，更新缓存并按变化情况通知订阅者。</summary>
+        /// <param name="newData">本轮成功读取的数据。</param>
         protected virtual void OnDataReceived(T[] newData)
         {
             // Notifications describe the sample, even if a newer read owns a child cache.
@@ -331,10 +322,8 @@ namespace MasterServer.Lib.Plc
             if (change.HasChanges) _arrayChangeInfoSubject.OnNext(change);
         }
 
-        /// <summary>
-        /// 处理读取错误
-        /// </summary>
-        /// <param name="error"></param>
+        /// <summary>【高级】处理读取异常的扩展点，默认不作处理。</summary>
+        /// <param name="error">驱动或采集过程报告的异常。</param>
         protected virtual void OnReadError(Exception error)
         {
         }
@@ -345,10 +334,8 @@ namespace MasterServer.Lib.Plc
             OnReadError(error);
         }
 
-        /// <summary>
-        /// 更新DataItems的数据
-        /// </summary>
-        /// <param name="data"></param>
+        /// <summary>【高级】按子项索引更新本地缓存，忽略超出本次数据范围的子项。</summary>
+        /// <param name="data">本次读取的数据。</param>
         protected virtual void UpdateDataItems(T[] data)
         {
             if (DataItems == null || data == null) return;
@@ -359,12 +346,10 @@ namespace MasterServer.Lib.Plc
                     item.CommitData(data[item.Index], order);
         }
 
-        /// <summary>
-        /// 比较两个数组是否相等
-        /// </summary>
-        /// <param name="array1"></param>
-        /// <param name="array2"></param>
-        /// <returns></returns>
+        /// <summary>【高级】按位置比较数组元素。</summary>
+        /// <param name="array1">参与比较的第一个数组。</param>
+        /// <param name="array2">参与比较的第二个数组。</param>
+        /// <returns>两个数组内容相同时返回 true。</returns>
         protected virtual bool ArraysEqual(T[] array1, T[] array2)
         {
             if (array1 == null && array2 == null) return true;
@@ -379,12 +364,10 @@ namespace MasterServer.Lib.Plc
             return true;
         }
 
-        /// <summary>
-        /// 创建数组变化信息
-        /// </summary>
-        /// <param name="oldArray">旧数组</param>
-        /// <param name="newArray">新数组</param>
-        /// <returns>变化信息</returns>
+        /// <summary>【高级】逐项比较两次数组读数并记录变化。</summary>
+        /// <param name="oldArray">上次采样的数据。</param>
+        /// <param name="newArray">本次采样的数据。</param>
+        /// <returns>包含变化位置、旧值和新值的变化信息。</returns>
         protected virtual ArrayChangeInfo<T> CreateArrayChangeInfo(T[] oldArray, T[] newArray)
         {
             var changeInfo = new ArrayChangeInfo<T>
@@ -415,9 +398,7 @@ namespace MasterServer.Lib.Plc
             return changeInfo;
         }
 
-        /// <summary>
-        /// 释放资源
-        /// </summary>
+        /// <summary>停止采集并释放通知资源。共享连接由父配置或连接的所有者关闭。</summary>
         public virtual void Dispose()
         {
             StopPolling();

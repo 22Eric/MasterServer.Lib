@@ -8,15 +8,16 @@ using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc
 {
+    /// <summary>【高级】手动注册 XML 驱动类型。一般应用建议使用 PlcConfig.LoadFile。</summary>
     public class Installer
     {
-        /// <summary>
-        /// 扩展的xml子类型
-        /// </summary>
+        /// <summary>【高级】进程共享的 XML 扩展类型列表。请在启动时配置，避免并发修改。</summary>
         public static List<Type> ExtraXmlTypes = new List<Type>();
 
         internal static readonly object RegistrationLock = new object();
 
+        /// <summary>【高级】按模块名注册驱动的 XML 类型。直接加载配置推荐 PlcConfig.LoadFile。</summary>
+        /// <param name="module">驱动模块名，例如 S7Net 或 ModbusRtu。</param>
         public static void Install(string module)
         {
             lock (RegistrationLock) InstallCore(module);

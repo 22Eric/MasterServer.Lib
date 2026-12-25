@@ -4,13 +4,12 @@ using System.Text;
 
 namespace MasterServer.Lib.Utils
 {
+    /// <summary>提供摘要、密码验证、文本编码及加解密工具。</summary>
     public class EncryptUtils
     {
-        /// <summary>
-        /// 计算出MD5字符串（仅用于兼容老系统，不推荐用于安全用途）
-        /// </summary>
-        /// <param name="input"></param>
-        /// <returns></returns>
+        /// <summary>【兼容】计算 UTF-8 文本的 MD5 摘要。密码存储请使用 HashPassword。</summary>
+        /// <param name="input">待处理的文本。</param>
+        /// <returns>十六进制摘要字符串。</returns>
         [Obsolete("ComputeMD5 仅用于兼容旧逻辑，不推荐用于密码或安全认证", false)]
         public static string ComputeMD5(string input)
         {
@@ -27,12 +26,10 @@ namespace MasterServer.Lib.Utils
             return sBuilder.ToString();
         }
 
-        /// <summary>
-        /// 生成密码哈希（BCrypt）
-        /// </summary>
-        /// <param name="password">明文密码</param>
-        /// <param name="workFactor">计算成本（默认 12）</param>
-        /// <returns>BCrypt哈希字符串</returns>
+        /// <summary>【推荐】使用 BCrypt 和随机盐生成密码哈希。</summary>
+        /// <param name="password">待验证或计算哈希的密码。</param>
+        /// <param name="workFactor">BCrypt 工作因子，默认 12。</param>
+        /// <returns>用于 VerifyPassword 的完整哈希字符串。</returns>
         public static string HashPassword(string password, int workFactor = 12)
         {
             if (string.IsNullOrWhiteSpace(password))
@@ -41,12 +38,10 @@ namespace MasterServer.Lib.Utils
             return BCrypt.Net.BCrypt.HashPassword(password, BCrypt.Net.BCrypt.GenerateSalt(workFactor));
         }
 
-        /// <summary>
-        /// 验证已存储 BCrypt 哈希密码
-        /// </summary>
-        /// <param name="password">明文密码</param>
-        /// <param name="hashedPassword">数据库中存储的 Bcrypt 哈希</param>
-        /// <returns>是否匹配</returns>
+        /// <summary>【推荐】将输入密码与存储的 BCrypt 哈希进行比对。</summary>
+        /// <param name="password">待验证或计算哈希的密码。</param>
+        /// <param name="hashedPassword">包含盐和工作因子的 BCrypt 哈希。</param>
+        /// <returns>匹配时返回 true。</returns>
         public static bool VerifyPassword(string password, string hashedPassword)
         {
             if (string.IsNullOrWhiteSpace(password))
@@ -59,11 +54,9 @@ namespace MasterServer.Lib.Utils
 
         #region base64
 
-        /// <summary>
-        /// base64编码。不是加密算法，不能提供安全保护，仅用于数据编码和传输。
-        /// </summary>
-        /// <param name="input"></param>
-        /// <returns></returns>
+        /// <summary>将 UTF-8 文本编码为 Base64。</summary>
+        /// <param name="input">待处理的文本。</param>
+        /// <returns>编码后的字符串。</returns>
         public static string ToBase64(string input)
         {
             byte[] bytes = System.Text.Encoding.UTF8.GetBytes(input);
@@ -71,11 +64,9 @@ namespace MasterServer.Lib.Utils
             return base64;
         }
 
-        /// <summary>
-        /// base64解码。不是解密算法，不能提供安全保护，仅用于数据解码和传输。
-        /// </summary>
-        /// <param name="input"></param>
-        /// <returns></returns>
+        /// <summary>将 Base64 内容还原为 UTF-8 文本。</summary>
+        /// <param name="input">待处理的文本。</param>
+        /// <returns>解码后的字符串。</returns>
         public static string FromBase64(string input)
         {
             byte[] bytes = Convert.FromBase64String(input);
@@ -97,12 +88,10 @@ namespace MasterServer.Lib.Utils
             return hash.ComputeHash(bytes);
         }
 
-        /// <summary>
-        /// AES-GCM 加密（推荐用于数据保密）
-        /// </summary>
-        /// <param name="plaintext">待加密文本</param>
-        /// <param name="key">加密密钥（16/24/32字节）</param>
-        /// <returns>Base64编码的密文，格式：Base64(nonce + ciphertext + tag)</returns>
+        /// <summary>使用 AES-GCM 加密 UTF-8 文本。</summary>
+        /// <param name="plaintext">待加密的文本。</param>
+        /// <param name="key">双方约定的非空密钥文本。</param>
+        /// <returns>包含随机数、认证标签和密文的 Base64 字符串。</returns>
         public static string AesGcmEncrypt(string plaintext, string key)
         {
             try
@@ -138,12 +127,10 @@ namespace MasterServer.Lib.Utils
             }
         }
 
-        /// <summary>
-        /// AES-GCM 解密（推荐用于数据保密）
-        /// </summary>
-        /// <param name="ciphertext">Base64编码的密文</param>
-        /// <param name="key">解密密钥</param>
-        /// <returns>解密后的文本</returns>
+        /// <summary>验证并解密 AesGcmEncrypt 生成的内容，认证失败时抛出异常。</summary>
+        /// <param name="ciphertext">加密方法返回的 Base64 密文。</param>
+        /// <param name="key">双方约定的非空密钥文本。</param>
+        /// <returns>原始文本。</returns>
         public static string AesGcmDecrypt(string ciphertext, string key)
         {
             try
@@ -182,11 +169,8 @@ namespace MasterServer.Lib.Utils
 
         #region RSA加解密算法。混合加密更常见
 
-        /// <summary>
-        /// 获取公钥/私钥
-        /// 每次生成的公钥和私钥都不一样
-        /// </summary>
-        /// <returns>Encrypt   Decrypt</returns>
+        /// <summary>生成一对用于本类 RSA 操作的密钥。</summary>
+        /// <returns>含 XML 公钥和 Base64 编码的 XML 私钥的对象。</returns>
         public static KeyModel GetRsaKeyPair()
         {
             using var rsa = RSA.Create();
@@ -194,12 +178,10 @@ namespace MasterServer.Lib.Utils
             return new KeyModel(rsa.ToXmlString(false), ToBase64(rsa.ToXmlString(true)));
         }
 
-        /// <summary>
-        /// RSA加密（使用OAEP安全填充）
-        /// </summary>
-        /// <param name="encryptText">待加密文本</param>
-        /// <param name="encryptKey">加密key（公钥XML格式）</param>
-        /// <returns>加密后字符</returns>
+        /// <summary>使用 RSA-OAEP SHA-256 加密短文本。较长文本请使用 ComplexEncrypt。</summary>
+        /// <param name="encryptText">长度符合密钥和填充限制的文本。</param>
+        /// <param name="encryptKey">XML 格式的 RSA 公钥。</param>
+        /// <returns>Base64 编码的密文。</returns>
         public static string RsaEncrypt(string encryptText, string encryptKey)
         {
             try
@@ -219,12 +201,10 @@ namespace MasterServer.Lib.Utils
             }
         }
 
-        /// <summary>
-        /// RSA解密（使用OAEP安全填充）
-        /// </summary>
-        /// <param name="decryptText">待解密文本</param>
-        /// <param name="decryptKey">解密key（私钥XML格式，Base64编码）</param>
-        /// <returns>解密后字符</returns>
+        /// <summary>使用私钥解密 RsaEncrypt 产生的密文。</summary>
+        /// <param name="decryptText">Base64 编码的 RSA 密文。</param>
+        /// <param name="decryptKey">Base64 编码的 XML 私钥。</param>
+        /// <returns>原始文本。</returns>
         public static string RsaDecrypt(string decryptText, string decryptKey)
         {
             try
@@ -250,13 +230,10 @@ namespace MasterServer.Lib.Utils
 
         #region 混合加解密。 适用于多个设备之间安全地传输数据，结合了对称加密的效率和非对称加密的安全性。
 
-        /// <summary>
-        /// 混合加密（推荐：AES-GCM + RSA-OAEP）
-        /// 使用随机的对称密钥加密大数据，再用公钥加密对称密钥
-        /// </summary>
-        /// <param name="text">待加密文本</param>
-        /// <param name="publicKey">RSA公钥</param>
-        /// <returns>格式：Base64(RSA加密的AES密钥)&Base64(AES-GCM密文)</returns>
+        /// <summary>使用随机 AES 密钥加密文本，再用 RSA 公钥保护该密钥。</summary>
+        /// <param name="text">待加密的文本。</param>
+        /// <param name="publicKey">XML 格式的 RSA 公钥。</param>
+        /// <returns>以 &amp; 分隔的密钥密文与内容密文。</returns>
         public static string ComplexEncrypt(string text, string publicKey)
         {
             try
@@ -285,12 +262,10 @@ namespace MasterServer.Lib.Utils
             }
         }
 
-        /// <summary>
-        /// 混合方式解密（推荐：RSA-OAEP + AES-GCM）
-        /// </summary>
-        /// <param name="encrypted">格式：Base64(RSA加密的AES密钥)&Base64(AES-GCM密文)</param>
-        /// <param name="privateKey">RSA私钥（Base64编码）</param>
-        /// <returns>解密后文本</returns>
+        /// <summary>使用 RSA 私钥还原会话密钥并验证和解密内容。</summary>
+        /// <param name="encrypted">ComplexEncrypt 返回的完整密文。</param>
+        /// <param name="privateKey">Base64 编码的 XML 私钥。</param>
+        /// <returns>原始文本。</returns>
         public static string ComplexDecrypt(string encrypted, string privateKey)
         {
             try
@@ -320,26 +295,18 @@ namespace MasterServer.Lib.Utils
         #endregion 混合加解密。 适用于多个设备之间安全地传输数据，结合了对称加密的效率和非对称加密的安全性。
     }
 
-    /// <summary>
-    /// 密钥类
-    /// </summary>
+    /// <summary>保存本库使用的 RSA 公钥和私钥文本。</summary>
     public class KeyModel
     {
-        /// <summary>
-        /// 公有Key---加密key
-        /// </summary>
+        /// <summary>XML 格式的 RSA 公钥。</summary>
         public string PublicKey { get; set; }
 
-        /// <summary>
-        /// 私有Key--可以加密也可以解密
-        /// </summary>
+        /// <summary>Base64 编码的 XML 私钥，请勿写入日志。</summary>
         public string PrivateKey { get; set; }
 
-        /// <summary>
-        /// 构造函数
-        /// </summary>
-        /// <param name="publicKey">共有key</param>
-        /// <param name="privateKey">私有key</param>
+        /// <summary>使用配对的公钥和私钥创建密钥对象。</summary>
+        /// <param name="publicKey">XML 格式的 RSA 公钥。</param>
+        /// <param name="privateKey">Base64 编码的 XML 私钥。</param>
         public KeyModel(string publicKey, string privateKey)
         {
             this.PublicKey = publicKey;

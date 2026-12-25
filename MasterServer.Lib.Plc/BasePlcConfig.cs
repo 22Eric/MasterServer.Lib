@@ -14,9 +14,10 @@ namespace MasterServer.Lib.Plc
         Task StopPollingAsync();
     }
 
-    /// <summary>PLC 配置基类。</summary>
+    /// <summary>PLC 配置基类。派生类使用公开属性声明单点和数组，XML 文件可用 PlcConfig.LoadFile 加载。</summary>
     public abstract class BasePlcConfig
     {
+        /// <summary>可选的设备连接列表，多连接时每个 Id 必须非空且唯一。</summary>
         [XmlElement("Connection")]
         public List<ConnectInfo> Connection { get; set; }
 
@@ -31,7 +32,8 @@ namespace MasterServer.Lib.Plc
             }
         }
 
-        /// <summary>离线检查完整配置，收集所有已知问题。不会绑定点位、打开连接或更改缓存。</summary>
+        /// <summary>【推荐】离线检查连接、驱动参数、地址及数组结构，不绑定点位或访问设备。</summary>
+        /// <returns>带属性路径和原因的错误列表，检查通过时为空。</returns>
         public IReadOnlyList<PlcConfigError> Validate()
         {
             var checks = new PlcValidation();
@@ -59,7 +61,7 @@ namespace MasterServer.Lib.Plc
             return checks.Errors;
         }
 
-        /// <summary>校验顶层点位并绑定父配置。未配置的可选点位和数组内的展示项可省略。</summary>
+        /// <summary>绑定代码创建的单点和数组，绑定错误会抛异常。可先调用 Validate 汇总问题。PlcConfig 加载时已自动绑定。</summary>
         public virtual void InitializeArrayNodes()
         {
             if (Connection != null)
@@ -97,7 +99,8 @@ namespace MasterServer.Lib.Plc
             return selected;
         }
 
-        /// <summary>等待配置中所有点位结束轮询，再断开此配置持有的连接。允许稍后重新启动。</summary>
+        /// <summary>【推荐】等待配置中的轮询停止并断开各连接。在采样回调外等待此方法。</summary>
+        /// <returns>所有点位停止、连接关闭后完成的任务。</returns>
         public async Task StopAsync()
         {
             try { await Task.WhenAll(Nodes().Select(entry => entry.Node.StopPollingAsync())).ConfigureAwait(false); }

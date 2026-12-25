@@ -6,9 +6,7 @@ using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc.Modbus
 {
-    /// <summary>
-    /// modbus装配器
-    /// </summary>
+    /// <summary>注册 Modbus 的 XML 类型。应用加载时使用模块名 Modbus。</summary>
     public class ModbusInstaller : Installer
     {
         static ModbusInstaller()

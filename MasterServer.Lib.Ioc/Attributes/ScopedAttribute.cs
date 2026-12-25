@@ -2,40 +2,33 @@ using System;
 
 namespace MasterServer.Lib.Ioc.Attributes
 {
-    /// <summary>
-    /// 标记作用域生命周期的特性
-    /// </summary>
+    /// <summary>指定扫描注册的服务生命周期，未标记时采用瞬时生命周期。</summary>
     [AttributeUsage(AttributeTargets.Class)]
     public class ScopedAttribute : Attribute
     {
         private ProtoTypes _protoType;
 
+        /// <summary>为被标记的类设置实例复用方式。</summary>
+        /// <param name="protoType">服务实例的复用范围。</param>
         public ScopedAttribute(ProtoTypes protoType)
         {
             _protoType = protoType;
         }
 
+        /// <summary>扫描注册时应用的生命周期。</summary>
         public ProtoTypes ProtoType => _protoType;
     }
 
-    /// <summary>
-    /// bean 的proto类型
-    /// </summary>
+    /// <summary>服务实例的复用范围。</summary>
     public enum ProtoTypes
     {
-        /// <summary>
-        /// 单例
-        /// </summary>
+        /// <summary>整个容器共享一个实例。</summary>
         Singleton = 0,
 
-        /// <summary>
-        /// 线程内
-        /// </summary>
+        /// <summary>每个 Autofac 生命周期作用域共享一个实例。</summary>
         Scoped = 1,
 
-        /// <summary>
-        /// 瞬时.默认类型
-        /// </summary>
+        /// <summary>每次解析都创建新实例，未指定生命周期时采用此项。</summary>
         Transient = 2
     }
 }

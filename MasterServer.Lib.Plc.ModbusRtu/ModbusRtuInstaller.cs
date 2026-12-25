@@ -5,6 +5,7 @@ using System.Text;
 
 namespace MasterServer.Lib.Plc.ModbusRtu
 {
+    /// <summary>注册 Modbus RTU 的 XML 类型。应用加载时使用模块名 ModbusRtu。</summary>
     public class ModbusRtuInstaller : Installer
     {
         static ModbusRtuInstaller()

@@ -2,6 +2,10 @@
 
 **NLog 控制台和文件日志 · 2.1.1 · .NET Standard 2.0**
 
+**2.1.2 候选版（尚未发布）**　随包提供中文 XML 智能提示，保留原有调用方式。下文安装命令仍使用已发布的 2.1.1。
+
+依赖注入应用用 `AddNlog`，独立应用用 `InitializeNLog`。两种方式都会影响全局 `NLog` 配置，退出时先停止日志写入再关闭。
+
 安装后可直接使用默认的控制台、每日普通日志和错误日志，也可以加载自己的 NLog 配置。下面两种启动方式任选一种。
 
 本版采用 NLog.Extensions.Logging 6.1.4 和 Microsoft.Extensions.DependencyInjection.Abstractions 10.0.16。

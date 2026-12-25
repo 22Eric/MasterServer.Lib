@@ -2,6 +2,7 @@
   <Import Project="eng/scope.props" />
   <!-- Applies to both builds and explicit pack, including GeneratePackageOnBuild=false. -->
   <PropertyGroup Condition="$(MSBuildProjectName.StartsWith('MasterServer.Lib.')) And '$(IsPackable)' != 'false'">
+    <WarningsAsErrors>$(WarningsAsErrors);CS1591;CS1570;CS1572;CS1573;CS1574;CS1587;CS1711;CS1712</WarningsAsErrors>
     <IncludeDistributionNotices>true</IncludeDistributionNotices>
     <PackageLicenseFile Condition="'$(PackageLicenseFile)' == ''">LICENSE</PackageLicenseFile>
     <RepositoryType>git</RepositoryType>

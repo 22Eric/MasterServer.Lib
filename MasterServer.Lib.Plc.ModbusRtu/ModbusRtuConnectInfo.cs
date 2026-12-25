@@ -7,42 +7,27 @@ using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc.ModbusRtu
 {
+    /// <summary>Modbus RTU 串口连接参数，请同时填写 SlaveId 和串口设置。</summary>
     [UseModbusConnector(typeof(ModbusRtuConnector))]
     public class ModbusRtuConnectInfo : BaseModbusConnectInfo
     {
-        /// <summary>
-        /// com口名称
-        /// </summary>
+        /// <summary>串口名称，例如 COM3。应与操作系统中的设备名称一致。</summary>
         [XmlElement]
         public string PortName { get; set; }
 
-        /// <summary>
-        /// 波特率
-        /// </summary>
+        /// <summary>串口波特率，必须为正数并与从站一致。</summary>
         [XmlElement]
         public int BaudRate { get; set; }
 
-        /// <summary>
-        /// The number of data bits. This is checked that the driver supports the data bits
-        /// provided. The special type 16X is not supported.
-        /// </summary>
+        /// <summary>每帧数据位数，范围 5 至 8，默认 8。</summary>
         [XmlElement]
         public int DataBits { get; set; } = 8;
 
-        /// <summary>
-        /// 机构校验
-        /// None, Odd, Even,Mark, Space
-        /// </summary>
+        /// <summary>校验方式，可填 None、Odd、Even、Mark 或 Space，默认 None。</summary>
         [XmlElement]
         public string Parity { get; set; }
 
-        /// <summary>
-        /// 停止位:表示一个数据帧的结束
-        /// One,One5,Two
-        /// 1 位停止位：最常见的配置。
-        /// 1.5 位停止位：较少使用，通常用于某些特定的硬件设备。
-        /// 2 位停止位：在某些通信协议中使用，以提供更长的间隔时间。
-        /// </summary>
+        /// <summary>停止位，可填 One、One5 或 Two，默认 One。</summary>
         [XmlElement]
         public string StopBits { get; set; }
 
@@ -53,6 +38,8 @@ namespace MasterServer.Lib.Plc.ModbusRtu
             ModbusRtuConnector.Settings(this, (field, error) => checks.Add(path + "." + field, error.Message));
         }
 
+        /// <summary>检查当前会话状态，实际可用性以读取结果为准。</summary>
+        /// <returns>会话报告已连接时返回 true。</returns>
         public override bool IsConnected()
         {
             var connector = ModbusRtuConnector.Instance;

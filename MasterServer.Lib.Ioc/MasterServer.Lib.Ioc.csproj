@@ -3,11 +3,12 @@
   <PropertyGroup>
     <TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
-    <VersionPrefix>2.1.1</VersionPrefix><!--版本号-->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <VersionPrefix>2.1.2</VersionPrefix><!--版本号-->
     <AssemblyName>MasterServer.Lib.Ioc</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 Autofac 的特性扫描、服务注册与作用域管理。</Description>
-    <PackageReleaseNotes>升级 Autofac.Extras.DynamicProxy 至 8.1.1、Autofac.Extensions.DependencyInjection 至 11.0.3，保留原有服务注册和作用域 API。</PackageReleaseNotes>
+    <PackageReleaseNotes>随包附带中文 XML 智能提示，说明常用入口、参数及返回值。保留原 API。</PackageReleaseNotes>
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>
