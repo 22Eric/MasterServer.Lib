@@ -1,8 +1,8 @@
 # MasterServer.Lib.Ioc
 
-**Autofac 服务注册与作用域 · 2.1.1 · .NET Standard 2.0**
+**Autofac 服务注册与作用域 · 2.1.2 · .NET Standard 2.0**
 
-**2.1.2 候选版（尚未发布）**　随包提供中文 XML 智能提示，保留原有调用方式。下文安装命令仍使用已发布的 2.1.1。
+本版随包提供中文 XML 智能提示，保留原有调用方式。
 
 启动时用 `RegisterAssemblies` 扫描已有程序集。处理独立任务时用 `BeginLifetimeScope` 创建作用域，任务结束后释放。`Scoped` 在同一作用域内共享实例。
 
@@ -17,7 +17,7 @@
 ```bash
 dotnet new console -n IocDemo -f net8.0
 cd IocDemo
-dotnet add package MasterServer.Lib.Ioc --version 2.1.1
+dotnet add package MasterServer.Lib.Ioc --version 2.1.2
 ```
 
 ## 第一次运行
@@ -134,4 +134,4 @@ public sealed class TraceCall : IInterceptor
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.1](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.2](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.2) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.2/ContactOwners)

@@ -1,8 +1,8 @@
 # MasterServer.Lib.Utils
 
-**序列化、对象复制、结果模型与加密工具 · 2.1.1 · .NET Standard 2.1**
+**序列化、对象复制、结果模型与加密工具 · 2.1.2 · .NET Standard 2.1**
 
-**2.1.2 候选版（尚未发布）**　随包提供中文 XML 智能提示，保留原有调用方式。下文安装命令仍使用已发布的 2.1.1。
+本版随包提供中文 XML 智能提示，保留原有调用方式。
 
 用 `ResultInfo<T>.IsSuccess` 判断操作结果，失败也可能携带 `Data`。保存密码时用 `HashPassword`，校验时用 `VerifyPassword`。旧的 `ComputeMD5` 只保留兼容用途。
 
@@ -15,7 +15,7 @@
 ```bash
 dotnet new console -n UtilsDemo -f net8.0
 cd UtilsDemo
-dotnet add package MasterServer.Lib.Utils --version 2.1.1
+dotnet add package MasterServer.Lib.Utils --version 2.1.2
 ```
 
 ## 第一次运行
@@ -100,4 +100,4 @@ if (AesGcm.IsSupported)
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.1](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.2](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.2) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.2/ContactOwners)

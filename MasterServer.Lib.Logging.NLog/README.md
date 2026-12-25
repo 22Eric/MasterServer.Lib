@@ -1,8 +1,8 @@
 # MasterServer.Lib.Logging.NLog
 
-**NLog 控制台和文件日志 · 2.1.1 · .NET Standard 2.0**
+**NLog 控制台和文件日志 · 2.1.2 · .NET Standard 2.0**
 
-**2.1.2 候选版（尚未发布）**　随包提供中文 XML 智能提示，保留原有调用方式。下文安装命令仍使用已发布的 2.1.1。
+本版随包提供中文 XML 智能提示，保留原有调用方式。
 
 依赖注入应用用 `AddNlog`，独立应用用 `InitializeNLog`。两种方式都会影响全局 `NLog` 配置，退出时先停止日志写入再关闭。
 
@@ -17,7 +17,7 @@
 ```bash
 dotnet new console -n LoggingNLogDemo -f net8.0
 cd LoggingNLogDemo
-dotnet add package MasterServer.Lib.Logging.NLog --version 2.1.1
+dotnet add package MasterServer.Lib.Logging.NLog --version 2.1.2
 ```
 
 包会带入 `MasterServer.Lib.Logging` 和 `NLog.Extensions.Logging`。扩展类位于 `MasterServer.Lib.Logging` 命名空间，类名为 `NlogExtensions`。
@@ -114,4 +114,4 @@ public sealed class Worker { }
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.1](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.2](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.2) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.2/ContactOwners)

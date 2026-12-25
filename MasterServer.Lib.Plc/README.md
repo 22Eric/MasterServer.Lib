@@ -1,16 +1,16 @@
 # MasterServer.Lib.Plc
 
-**PLC 点位、连接与轮询 · 2.2.1 · .NET Standard 2.0**
+**PLC 点位、连接与轮询 · 2.3.0 · .NET Standard 2.0**
 
 本包提供各协议共用的配置、单点、数组、采样和连接生命周期。下方示例在内存中模拟一次通信故障，无需设备。连接真实设备时直接安装对应驱动，NuGet 会自动带入本包。
 
-## 2.3.0 候选版 · 尚未发布
+## 2.3.0 新功能
 
-当前源码和本地候选包提供以下入口。使用时将核心库和所用驱动统一为 2.3.0。下文的 NuGet 安装命令和完整控制台示例仍适用于已发布的 2.2.1。
+本版新增 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.3.0。
 
 ### 在编辑器里选择 API
 
-候选包附带与程序集同名的中文 XML 文档。输入 `line.Speed.` 查看补全列表，或悬停在方法上查看参数、结果和可用的替代方法。
+本包附带与程序集同名的中文 XML 文档。输入 `line.Speed.` 查看补全列表，或悬停在方法上查看参数、结果和可用的替代方法。
 
 - **【推荐】** 同步读取并定位错误用 `ReadResult()`，只看成功与否用 `TryRead(out ...)`，每轮采样用 `Samples`。
 - **普通入口** 不加标签。例如 `ReadAsync()` 可直接等待，失败时处理异常。
@@ -81,19 +81,18 @@ catch (PlcConfigException ex)
 ```bash
 dotnet new console -n PlcDemo -f net8.0
 cd PlcDemo
-dotnet add package MasterServer.Lib.Plc --version 2.2.1
+dotnet add package MasterServer.Lib.Plc --version 2.3.0
 ```
 
 ## 连设备时选哪个包
 
-在项目目录中按下表选择协议包，版本统一使用 `2.2.1`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
+在项目目录中按下表选择协议包，版本统一使用 `2.3.0`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
 
 | 设备 | NuGet 包 | 连接类型 | XML 模块名 |
 | --- | --- | --- | --- |
 | Modbus TCP | MasterServer.Lib.Plc.Modbus | ModbusConnectInfo | Modbus |
 | Modbus RTU 串口 | MasterServer.Lib.Plc.ModbusRtu | ModbusRtuConnectInfo | ModbusRtu |
 | 三菱 MC | MasterServer.Lib.Plc.Mc | McConnectInfo | Mc |
-| OPC UA（仅历史包，暂停发布） | MasterServer.Lib.Plc.Opc | OpcConnectionInfo | Opc |
 | 西门子 S7 | MasterServer.Lib.Plc.S7Net | S7ConnectInfo | S7Net |
 
 ## 第一次运行
@@ -185,7 +184,7 @@ public sealed class Counter : DataItem<int>
 - 在回调外用 `await point.StopPollingAsync()` 等待在途采集结束。关闭配置时用 `await line.StopAsync()` 等待各节点停止并断开连接。释放订阅与节点，独立使用的连接由调用方执行 `connection.Disconnect()`。
 - `TimeOut` 单位为毫秒，默认 5000。`ReConnectSeconds` 单位为秒，默认 1。复用连接实例，失败后由后续操作触发重连。若需要记录故障，可让应用通过 `MasterServer.Lib.Logging.LogProvider` 接入自己的日志工厂。
 
-## 从旧版升级到 2.2.1
+## 从旧版升级到 2.3.0
 
 - 同步升级核心库和已使用的驱动。已有单连接 XML 可以继续省略 `ConnectionId`。多个连接时要逐个指定，例如下面的 XML 片段把 `Count` 绑定到第二台设备。显式传入连接的读写重载仍使用调用方指定的实例。
 
@@ -203,8 +202,8 @@ public sealed class Counter : DataItem<int>
 
 - 同一 `ConnectInfo` 实例的内置驱动读写会串行执行。不同实例即使 Id 相同也不共享会话。直接使用 `Connect` 返回的 SDK 客户端时要自行协调访问。替换整个配置前，先等待旧配置的 `StopAsync()` 完成。
 - 停止轮询会丢弃仍在读取的结果，必须等同步设备 I/O 返回或超时才能完成关闭。自定义驱动可像上面的 `Counter` 一样返回 `CacheRead(value)`。如果旧版 `Read` 吞掉了异常，请重写 `ReadChecked`，在失败时抛出异常。
-- Modbus 的大端多字值按高字在前处理。升级后用已知值核对数组和 double 的字序。Modbus、MC、S7 支持写入非空数组前缀，OPC UA 要求完整数组。
+- Modbus 的大端多字值按高字在前处理。升级后用已知值核对数组和 double 的字序。Modbus、MC、S7 支持写入非空数组前缀。
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.1](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.3.0](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.3.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.3.0/ContactOwners)

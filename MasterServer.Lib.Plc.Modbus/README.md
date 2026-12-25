@@ -1,29 +1,12 @@
 # MasterServer.Lib.Plc.Modbus
 
-**Modbus TCP 客户端 · 2.2.1 · .NET Standard 2.0**
+**Modbus TCP 客户端 · 2.3.0 · .NET Standard 2.0**
 
-### 2.3.0 候选版（尚未发布）
+## 2.3.0 新功能
 
-以下新用法需要同版驱动和核心库的源码或本地包。下文完整示例和安装命令仍适用于 NuGet 2.2.1。
+本包附带中文 XML 智能提示。例如 GetLength 提示每个值占用的寄存器数。读取字符串时按 Length 指定寄存器数量。
 
-候选包附带中文 XML 智能提示。例如 GetLength 提示每个值占用的寄存器数。读取字符串时按 Length 指定寄存器数量。
-
-沿用下文的 `Line` 和 `line.xml` 时，可将 XML 加载与绑定两步合并。加载成功后无需再次调用 `InitializeArrayNodes()`。**仅在获准访问的测试设备上执行读取**。
-
-```csharp
-var line = PlcConfig.LoadFile<Line>("line.xml", "Modbus");
-try
-{
-    var result = line.Speed.ReadResult();
-    if (result.IsSuccess)
-        Console.WriteLine(result.Value);
-    else
-        Console.Error.WriteLine($"{result.Failure} {result.Error?.Message}");
-}
-finally { await line.StopAsync(); }
-```
-
-加载默认离线检查TCP 的 IP、端口、站号、字节序以及完整寄存器或线圈范围。起始地址 65535 不能放下一个 Int32。配置错误见 `PlcConfigException.Errors` 的 Path 和 Message。代码构造的对象可先调用 `line.Validate()`。手动注册、显式连接、原读写入口继续可用。数组用 `line.Counts.ReadResult()`，只有成功时才使用 Value。
+使用 `PlcConfig.LoadFile<Line>("line.xml", "Modbus")` 可以一步加载、校验并绑定点位。默认离线检查TCP 的 IP、端口、站号、字节序以及完整寄存器或线圈范围。起始地址 65535 不能放下一个 Int32。配置错误见 `PlcConfigException.Errors` 的 Path 和 Message。代码构造的对象可先调用 `line.Validate()`。手动注册、显式连接、原读写入口继续可用。数组用 `line.Counts.ReadResult()`，只有成功时才使用 Value。
 
 通过 TCP 读取和写入线圈、保持寄存器。需要串口 RTU 时请安装 `MasterServer.Lib.Plc.ModbusRtu`。
 
@@ -34,21 +17,21 @@ finally { await line.StopAsync(); }
 ```bash
 dotnet new console -n ModbusDemo -f net8.0
 cd ModbusDemo
-dotnet add package MasterServer.Lib.Plc.Modbus --version 2.2.1
+dotnet add package MasterServer.Lib.Plc.Modbus --version 2.3.0
 ```
 
-NuGet 会一并还原 PLC 核心库和 NModbus 3.0.83。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.2.1。
+NuGet 会一并还原 PLC 核心库和 NModbus 3.0.83。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.3.0。
 
 ## 2. 先在本机验证配置
 
 把下面的代码完整替换到 `Program.cs`。没有 `line.xml` 时使用代码中的参数。默认运行只绑定点位，不连接设备，也不写入。示例读取保持寄存器偏移 0 的速度和偏移 10、11 的两个计数值。
 
 ```csharp
-using System.Xml.Serialization;
 using MasterServer.Lib.Plc;
 using MasterServer.Lib.Plc.Modbus;
 
-var line = File.Exists("line.xml") ? LoadXml("line.xml") : new Line
+bool fromXml = File.Exists("line.xml");
+var line = fromXml ? PlcConfig.LoadFile<Line>("line.xml", "Modbus") : new Line
 {
     Connection = new()
     {
@@ -66,7 +49,7 @@ var line = File.Exists("line.xml") ? LoadXml("line.xml") : new Line
     }
 };
 
-line.InitializeArrayNodes();
+if (!fromXml) line.InitializeArrayNodes();
 using var speed = line.Speed ?? throw new InvalidDataException("缺少 Speed");
 using var counts = line.Counts ?? throw new InvalidDataException("缺少 Counts");
 Console.WriteLine($"配置就绪，速度地址 {speed.Addr}，计数项 {counts.Length} 个");
@@ -75,9 +58,10 @@ try
 {
     if (args is ["--read"])
     {
-        if (!speed.TryRead(out var value))
-            throw new IOException("速度读取失败，请检查连接和地址");
-        Console.WriteLine($"速度 = {value}");
+        var result = speed.ReadResult();
+        if (!result.IsSuccess)
+            throw new IOException($"速度读取失败（{result.Failure}）", result.Error);
+        Console.WriteLine($"速度 = {result.Value}");
         var values = await counts.ReadAsync();
         Console.WriteLine($"计数 = {string.Join(", ", values)}");
     }
@@ -97,15 +81,6 @@ try
 finally
 {
     await line.StopAsync();
-}
-
-static Line LoadXml(string path)
-{
-    Installer.Install("Modbus");
-    var types = Installer.ExtraXmlTypes.Distinct().ToArray();
-    var serializer = new XmlSerializer(typeof(Line), types);
-    using var file = File.OpenRead(path);
-    return (Line)serializer.Deserialize(file)!;
 }
 
 public sealed class Line : BasePlcConfig
@@ -178,8 +153,8 @@ dotnet run -- --watch
 - 单点写入用 `speed.Write((short)120)`，数组写入用 `counts.Write(new short[] { 10, 20 })`。数组可从起始地址写入 1 到 Length 个值。
 - 检查布尔返回值并处理通信异常。超时或失败时可能已有部分数据生效，先读回核对，再决定是否重试。
 - 连接超时先检查 IP、端口和网关。能连上但寄存器值不对，依次检查站号、地址基准、类型和字序。
-- XML 提示类型未知时，核对 `Installer.Install("Modbus")`、`xsi:type` 的大小写以及实际安装的包。泛型 `short` 对应 `Int16`，`float` 对应 `Single`，`bool` 对应 `Boolean`。
+- XML 提示类型未知时，核对模块名 `Modbus`、`xsi:type` 的大小写以及实际安装的包。泛型 `short` 对应 `Int16`，`float` 对应 `Single`，`bool` 对应 `Boolean`。
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.2.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.3.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.3.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.3.0/ContactOwners)

@@ -1,8 +1,8 @@
 # MasterServer.Lib.Logging
 
-**为类库接入宿主日志 · 2.1.1 · .NET Standard 2.0**
+**为类库接入宿主日志 · 2.1.2 · .NET Standard 2.0**
 
-**2.1.2 候选版（尚未发布）**　随包提供中文 XML 智能提示，保留原有调用方式。下文安装命令仍使用已发布的 2.1.1。
+本版随包提供中文 XML 智能提示，保留原有调用方式。
 
 用 `LogProvider.CreateLogger<T>()` 创建日志器。宿主退出时用 `TryResetLoggerFactory` 解除自己的绑定，工厂由创建方释放。
 
@@ -15,7 +15,7 @@
 ```bash
 dotnet new console -n LoggingDemo -f net8.0
 cd LoggingDemo
-dotnet add package MasterServer.Lib.Logging --version 2.1.1
+dotnet add package MasterServer.Lib.Logging --version 2.1.2
 dotnet add package Microsoft.Extensions.Logging.Console --version 8.0.0
 ```
 
@@ -58,7 +58,7 @@ public sealed class Reader
 ## 在自己的程序中接入
 
 1. **选择类别**。服务类用 `LogProvider.CreateLogger<T>()`，运行时才知道类型时用 `LogProvider.CreateLogger(type)`，按业务分类时用 `LogProvider.CreateLogger("Line.Speed")`。可将结果保存在静态只读字段中。
-2. **绑定输出**。已有依赖注入容器时，从最终容器取得 `ILoggerFactory` 并调用 `LogProvider.SetLoggerFactory(factory)`。使用 `MasterServer.Lib.Ioc` 且已注册工厂时，容器初始化会自动绑定。需要默认控制台和日期文件时可安装 `MasterServer.Lib.Logging.NLog` 2.1.1 并调用 `NlogExtensions.InitializeNLog()`。
+2. **绑定输出**。已有依赖注入容器时，从最终容器取得 `ILoggerFactory` 并调用 `LogProvider.SetLoggerFactory(factory)`。使用 `MasterServer.Lib.Ioc` 且已注册工厂时，容器初始化会自动绑定。需要默认控制台和日期文件时可安装 `MasterServer.Lib.Logging.NLog` 2.1.2 并调用 `NlogExtensions.InitializeNLog()`。
 3. **记录事件**。用 `Microsoft.Extensions.Logging` 的标准方法或本包的 `Trace`、`Debug`、`Info`、`Warn`、`Error`、`Fatal`。`Fatal` 对应 Critical。保留消息模板和参数，捕获异常时写 `log.Error(ex, "读取 {Address} 失败", address)`。
 4. **关闭**。先停止使用日志的后台任务。工厂由创建者释放，若由容器管理请随容器释放。示例中的 `TryResetLoggerFactory(factory)` 只在传入工厂仍是当前工厂时解绑，旧宿主退出不会清除后续宿主安装的工厂。
 
@@ -70,4 +70,4 @@ public sealed class Reader
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.1](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.1.2](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.2) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.2/ContactOwners)
