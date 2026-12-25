@@ -13,7 +13,7 @@ body:
     attributes:
       label: 包名和版本
       description: 使用源码时填写提交号。涉及多个包时请一并列出。
-      placeholder: MasterServer.Lib.Plc.S7Net 2.2.1
+      placeholder: MasterServer.Lib.Plc.S7Net 2.3.0
     validations:
       required: true
   - type: textarea

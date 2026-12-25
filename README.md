@@ -2,9 +2,9 @@
 
 MasterServer.Lib 是一组用于 .NET 自动化应用的类库。本仓库是九个包的主维护仓库，包含 PLC 点位与轮询、四种协议驱动、依赖注入、日志和工具库。
 
-**当前发布基线**　PLC 2.2.1，基础库 2.1.1。轮询缓存、数组配置校验、MC 驱动和 IoC 代理依赖已更新。详见 [NuGet 版本对照](docs/NUGET-BASELINE.md)。
+**当前稳定版**　PLC 2.3.0，基础库 2.1.2。九个包均附带中文 XML 智能提示。查看[各包版本和校验值](docs/NUGET-BASELINE.md)。
 
-**源码候选版**　PLC 2.3.0 尚未发布。可以用 [PlcConfig](samples/PlcConfig/Program.cs) 一步加载并绑定 XML，用 `Validate()` 定位配置错误，用 `ReadResult()` 区分有效零值与读取失败。详见[核心库的读写对照](MasterServer.Lib.Plc/README.md#读写结果对照)。基础库 2.1.2 尚未发布。九个候选包均附带中文 XML 智能提示，可查看参数、返回值和[入口选择建议](MasterServer.Lib.Plc/README.md#在编辑器里选择-api)。
+使用 [PlcConfig](samples/PlcConfig/Program.cs) 一步加载并绑定 XML，用 `Validate()` 定位配置错误，用 `ReadResult()` 区分有效的零值与读取失败。原有读写方式继续可用。详见[入口选择建议](MasterServer.Lib.Plc/README.md#在编辑器里选择-api)和[各驱动读写对照](MasterServer.Lib.Plc/README.md#读写结果对照)。
 
 ## 快速开始
 
@@ -29,15 +29,15 @@ dotnet run --project samples/PlcConfig -- S7Net
 
 | NuGet 包 | 发布版本 | 使用指南 |
 | --- | --- | --- |
-| [MasterServer.Lib.Plc](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.2.1) | 2.2.1 | [点位、连接与轮询](MasterServer.Lib.Plc/README.md) |
-| [MasterServer.Lib.Plc.Modbus](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.2.1) | 2.2.1 | [Modbus TCP](MasterServer.Lib.Plc.Modbus/README.md) |
-| [MasterServer.Lib.Plc.ModbusRtu](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.2.1) | 2.2.1 | [Modbus RTU](MasterServer.Lib.Plc.ModbusRtu/README.md) |
-| [MasterServer.Lib.Plc.Mc](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.2.1) | 2.2.1 | [三菱 MC](MasterServer.Lib.Plc.Mc/README.md) |
-| [MasterServer.Lib.Plc.S7Net](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.2.1) | 2.2.1 | [西门子 S7](MasterServer.Lib.Plc.S7Net/README.md) |
-| [MasterServer.Lib.Ioc](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.1) | 2.1.1 | [依赖注入](MasterServer.Lib.Ioc/README.md) |
-| [MasterServer.Lib.Logging](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.1) | 2.1.1 | [日志抽象](MasterServer.Lib.Logging/README.md) |
-| [MasterServer.Lib.Logging.NLog](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.1) | 2.1.1 | [NLog 集成](MasterServer.Lib.Logging.NLog/README.md) |
-| [MasterServer.Lib.Utils](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.1) | 2.1.1 | [工具方法](MasterServer.Lib.Utils/README.md) |
+| [MasterServer.Lib.Plc](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.3.0) | 2.3.0 | [点位、连接与轮询](MasterServer.Lib.Plc/README.md) |
+| [MasterServer.Lib.Plc.Modbus](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.3.0) | 2.3.0 | [Modbus TCP](MasterServer.Lib.Plc.Modbus/README.md) |
+| [MasterServer.Lib.Plc.ModbusRtu](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.3.0) | 2.3.0 | [Modbus RTU](MasterServer.Lib.Plc.ModbusRtu/README.md) |
+| [MasterServer.Lib.Plc.Mc](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.3.0) | 2.3.0 | [三菱 MC](MasterServer.Lib.Plc.Mc/README.md) |
+| [MasterServer.Lib.Plc.S7Net](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.3.0) | 2.3.0 | [西门子 S7](MasterServer.Lib.Plc.S7Net/README.md) |
+| [MasterServer.Lib.Ioc](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.2) | 2.1.2 | [依赖注入](MasterServer.Lib.Ioc/README.md) |
+| [MasterServer.Lib.Logging](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.2) | 2.1.2 | [日志抽象](MasterServer.Lib.Logging/README.md) |
+| [MasterServer.Lib.Logging.NLog](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.2) | 2.1.2 | [NLog 集成](MasterServer.Lib.Logging.NLog/README.md) |
+| [MasterServer.Lib.Utils](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.2) | 2.1.2 | [工具方法](MasterServer.Lib.Utils/README.md) |
 
 [MasterServer.Lib.Plc.Opc 2.2.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Opc/2.2.0) 是暂停发布的历史包，不在上述维护范围内。本仓库不提供 OPC 实现、旧浏览器或现场部署配置。
 

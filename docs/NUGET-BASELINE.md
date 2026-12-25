@@ -1,10 +1,28 @@
 # NuGet 发布基线与迁移差异
 
-## 当前源码与正式包的差异
+## 2026-12-25 · 基础库 2.1.2 与 PLC 2.3.0
 
-PLC 核心与四个驱动的本地候选版本为 2.3.0，尚未发布。新增 XML 加载、离线校验和显式读取结果，见[核心库指南](../MasterServer.Lib.Plc/README.md)。基础库候选版本为 2.1.2。九个候选包均在 DLL 旁提供同名中文 XML 文档，未新增废弃警告。PLC 核心依赖 Logging 2.1.2，正式发布时应先发布基础库。当前示例和测试依赖候选 API。在发布源码 `6f268ca` 下复验下表正式包，避免用新测试直接引用 2.2.1。
+九个包来自[同一提交 d833cd9](https://github.com/22Eric/MasterServer.Lib/commit/d833cd9bc3d2e2689ee79c22f1c6726186dad056)。[自动检查](https://github.com/22Eric/MasterServer.Lib/actions/runs/51736796920)通过后，使用 Trusted Publishing 先发布[基础库四包](https://github.com/22Eric/MasterServer.Lib/actions/runs/51736963953)。确认 NuGet.org 已提供四个正式包后，发布 [PLC 五包](https://github.com/22Eric/MasterServer.Lib/actions/runs/51738085765)。
+
+- PLC 核心依赖 Logging 2.1.2。直接引用 Logging 的项目请检查版本锁定。核心与所用驱动建议统一到 2.3.0。新增 [XML 加载、配置校验和读取结果](../MasterServer.Lib.Plc/README.md)，保留旧调用方式，未新增废弃警告。
+- 九包均含中文 XML 智能提示，共 424 条文档。已从 NuGet.org 下载正式包，检查签名、提交号、版本、依赖、README、许可和 XML 内容。下表摘要针对 NuGet.org 签名后的文件。
+- 使用 `python -B eng/verify_plc.py --published-source <正式包目录>` 复验。源码、本地包和官方包各通过 129 项测试、一次模拟采集和四种 XML 配置。另在空缓存下从 NuGet.org 直接还原，12 个 README 独立示例运行通过，四种驱动同时验证了默认配置和 XML。未测试真实设备、物理串口、旧版 .NET Framework 或各 IDE 界面。
+
+| 包 | 稳定版 | 官方 nupkg 的 SHA-256 |
+| --- | --- | --- |
+| [MasterServer.Lib.Logging](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.2) | 2.1.2 | `8397539c95b329634870df3387936ef19b4a51f92533cbde709b4bc104942d1e` |
+| [MasterServer.Lib.Ioc](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.2) | 2.1.2 | `b9bc9a785c932f9e82ca52dc53fcd5b6ecf21ce81db769d32e327e6ba3ec9069` |
+| [MasterServer.Lib.Logging.NLog](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.2) | 2.1.2 | `9ca90388aea6b1cc831b2c793a148706a07f7252987e6aa03c41e5d1b4b8e706` |
+| [MasterServer.Lib.Utils](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.2) | 2.1.2 | `0a2cad3be3f56a09d92aa50af489f6eadaed414bc007a307d32a7904e08e1a13` |
+| [MasterServer.Lib.Plc](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.3.0) | 2.3.0 | `aae3fb6123622004a8d2af7fac70756315051741421bf526edad527aebaf67ea` |
+| [MasterServer.Lib.Plc.Modbus](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.3.0) | 2.3.0 | `2bf4a0898d2c8ef79118204e7c77a833e2c58845e70f1a09c9b9cc94936577aa` |
+| [MasterServer.Lib.Plc.ModbusRtu](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.3.0) | 2.3.0 | `41174ca94d760209994d4590b8b56cfafe39ff92fc01c7accbbd4978feb42c67` |
+| [MasterServer.Lib.Plc.Mc](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.3.0) | 2.3.0 | `48b5c0add5fbc6380f6dcc3eb46cca868fee3a61fb9be530bb539094ad65f099` |
+| [MasterServer.Lib.Plc.S7Net](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.3.0) | 2.3.0 | `ef503b70e2ef1edf8713b0e06256c6864872a1b350836864e1a767d4c7850bed` |
 
 ## 2026-12-24 · 基础库 2.1.1 与 PLC 2.2.1
+
+复验本节版本请使用下方链接对应的旧源码和测试。
 
 九个包通过 GitHub Actions Trusted Publishing 发布，来自同一[源码提交](https://github.com/22Eric/MasterServer.Lib/commit/6f268ca1b0ac8d908bf3a078e4b5d1c34cc9da0a)。查看[基础库发布](https://github.com/22Eric/MasterServer.Lib/actions/runs/51514716684)与 [PLC 发布](https://github.com/22Eric/MasterServer.Lib/actions/runs/51516130465)。
 
@@ -48,7 +66,7 @@ PLC 核心与四个驱动的本地候选版本为 2.3.0，尚未发布。新增 
 
 - **源码**　用 [CheckSources](../eng/CheckSources/Program.cs) 读取官方包 DLL 的嵌入式 Portable PDB。九库共 58 个手写 C# 文件逐字节相同。比对不含 SDK 生成的程序集属性。
 - **包契约**　包 ID、版本、作者、程序集路径、依赖分组及依赖版本与本次本地构建一致。九个重建 DLL 的文件字节均不同，未做逐指令比较或完整 API 二进制兼容性认证。
-- **分发材料**　已发布清单只记录提交，缺少仓库 URL 和 license 字段。本地新包加入独立仓库链接、LICENSE 和第三方声明。迁移基线时七份 README 改用维护者链接，其中核心库还注明 OPC 状态，Logging 与 Plc.Mc 的包 README 当时保持一致。后续 [OS-09](OPEN-SOURCE-REVIEW.md) 统一了九份包 README 的维护者、版本及安全反馈入口，尚未发布。
+- **分发材料**　已发布清单只记录提交，缺少仓库 URL 和 license 字段。本地新包加入独立仓库链接、LICENSE 和第三方声明。迁移基线时七份 README 改用维护者链接，其中核心库还注明 OPC 状态，Logging 与 Plc.Mc 的包 README 当时保持一致。后续 [OS-09](OPEN-SOURCE-REVIEW.md) 统一了九份包 README 的维护者、版本及安全反馈入口，已纳入后续版本。
 - **行为**　项目引用、本地重建包、官方已发布包三轮各通过相同的 88 项离线测试、模拟采样和四种 XML 绑定。没有验证真实设备或现场负载。测试命令见[贡献指南](../CONTRIBUTING.md)。
 
 ## 2026-12-24 源码差异（已纳入上述新版）
