@@ -1,8 +1,33 @@
 # MasterServer.Lib.Plc.Mc
 
-**三菱 MC 协议客户端 · 2.3.0 · .NET Standard 2.0**
+**三菱 MC 协议客户端 · 2.4.0 · .NET Standard 2.0**
 
-## 2.3.0 新功能
+## 2.4.0 多点订阅推荐用法
+
+多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+
+```csharp
+var connection = line.Connection[0];
+connection.AutoGroupPolling = true;
+connection.MaxPollingGroupLength = 32;
+```
+
+32 表示每段最多 32 个 D 字或 32 个 M 位。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+
+```xml
+<AutoGroupPolling>true</AutoGroupPolling>
+<MaxPollingGroupLength>32</MaxPollingGroupLength>
+```
+
+TCP 二进制帧下，同一连接、相同类型和周期的连续 D 区数值或 M 区布尔位可合并。每段最多 500 字或 500 位，Int32 和 Single 各占 2 字，Double 占 4 字。其他软元件、字符串、ASCII 和 UDP 仍走原读取路径。请确认机型允许整段访问。
+
+在连接内设置 `<MaxPollingGroupLength>128</MaxPollingGroupLength>`，每段最多 128 个 D 字或 128 个 M 位，连续 500 个 D 字分 4 段。零或省略时沿用驱动上限，不能通过该设置提高驱动上限。单个数组本身过长时请手动拆分。
+
+启用自动分组时，同一连接上的分段读取与手动读写按入队顺序执行。已开始的通信不会被打断。
+
+共享读取失败时，该段成员本轮均报告失败并保留上次成功值。修改连接、点表或开关前，请先等待轮询停止，再重新启动。
+
+## 配置与读写
 
 本包附带中文 XML 智能提示。预连接用 EnsureConnected，查看帧名用 GetRequestFrameName。旧的 Connect 和 ResolveRequestFrame 仍可调用。
 
@@ -17,12 +42,12 @@
 ```bash
 dotnet new console -n McDemo -f net8.0
 cd McDemo
-dotnet add package MasterServer.Lib.Plc.Mc --version 2.3.0
+dotnet add package MasterServer.Lib.Plc.Mc --version 2.4.0
 ```
 
-本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.3.0。
+本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.0。
 
-### 从 2.2.0 升级到 2.3.0
+### 从 2.2.0 升级到 2.4.0
 
 本版依赖 [McpX 0.13.0](https://www.nuget.org/packages/McpX/0.13.0)。原有 XML、点位、数组和轮询调用不变。正常读写会自动建立连接。如果只想提前建立会话或查看规范化的帧名称，可以在下方示例的 `--read` 分支中、第一次读取前加入以下代码。2.2.0 尚无这两个方法。
 
@@ -147,6 +172,7 @@ public sealed class Line : BasePlcConfig
 
 - `Addr` 写软元件前缀和编号，例如 `new McItem<bool> { Addr = "M100" }`、`new McItem<float> { Addr = "D220" }`。前缀须在 McpX 支持的范围内。
 - 单点和数组可选 `bool`、`short`、`ushort`、`int`、`uint`、`float`、`double`。D 区的 `short` 和 `ushort` 各用 1 字，`int`、`uint`、`float` 各用 2 字，`double` 用 4 字。D220 上的一个 float 会占用 D220 和 D221。
+- 同一软元件区内连续、同类型的值可按相同刷新要求组成数组。只启动数组轮询，子项可分别订阅 `DataChanged`，本轮质量看数组的 `Samples`。批量点数请按目标机型、帧格式和访问单位核对。
 - 字符串用 `new McItem<string> { Addr = "D230", Length = 8 }`。`Length` 按字计，此处是 16 字节。按 Shift_JIS 编码后的长度预留空间。
 
 确认使用已授权的测试设备和可读地址，修改当前生效的代码或 XML。以下两条命令分别执行一次读取和约 10 秒的速度轮询。
@@ -171,4 +197,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.3.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.3.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.3.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.0/ContactOwners)

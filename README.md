@@ -4,7 +4,21 @@ MasterServer.Lib 是一组用于 .NET 自动化应用的类库。本仓库是九
 
 **当前稳定版**　PLC 2.3.0，基础库 2.1.2。九个包均附带中文 XML 智能提示。查看[各包版本和校验值](docs/NUGET-BASELINE.md)。
 
+**PLC 2.4.0 候选，尚未发布**　四个驱动支持按连接开启 `AutoGroupPolling`，默认关闭。可用 `MaxPollingGroupLength` 降低自动合并长度。已有单点和数组继续使用 `StartPolling` 和原订阅接口。参见[接入示例](docs/PLC-04-GROUPING.md)与[并发写入及一小时模拟验证](docs/PLC-04-RC.md)。
+
 使用 [PlcConfig](samples/PlcConfig/Program.cs) 一步加载并绑定 XML，用 `Validate()` 定位配置错误，用 `ReadResult()` 区分有效的零值与读取失败。原有读写方式继续可用。详见[入口选择建议](MasterServer.Lib.Plc/README.md#在编辑器里选择-api)和[各驱动读写对照](MasterServer.Lib.Plc/README.md#读写结果对照)。
+
+## 多点订阅推荐用法（PLC 2.4.0）
+
+在已绑定的单连接配置 `line` 上，先确认设备允许整段读取，再在首次 `StartPolling` 前设置。
+
+```csharp
+var connection = line.Connection[0];
+connection.AutoGroupPolling = true;
+connection.MaxPollingGroupLength = 32;
+```
+
+`32` 是自动合并的长度上限。Modbus 按寄存器或线圈计，S7 按字节计，MC 按字或位计。请根据设备调整。2.4.0 默认仍为 `false` 和 `0`，零表示沿用驱动上限。单个超长数组需自行拆分。
 
 ## 快速开始
 
@@ -52,6 +66,9 @@ dotnet run --project samples/PlcConfig -- S7Net
 本项目按 [MIT 许可证](LICENSE) 开源。适用范围、验证依据和限制见[开源验收记录](docs/OPEN-SOURCE-REVIEW.md)。
 
 - [架构与维护计划](ARCHITECTURE.md)记录依赖关系、已知问题与后续验收标准。
+- [S7 采集基线](docs/PLC-04-BASELINE.md)说明如何在本机比较单点、连续数组与 SDK 批读，观察刷新周期和写入等待。
+- [500 点订阅评估](docs/PLC-04-SUBSCRIPTIONS.md)比较 Modbus TCP 的不同轮询组数，并说明 S7、MC、Modbus RTU 的适用范围。
+- [500 点混合采集](docs/PLC-04-FIELD.md)用 Modbus TCP 模拟器比较两种地址分布，测量快、中、慢三档的实际刷新、并发写入和断线恢复。
 - [贡献与验证指南](CONTRIBUTING.md)说明如何运行解决方案、测试源码和隔离的 NuGet 包。手动工作流默认仅验证，正式发布需另选发布模式并指定版本。
 - PLC 核心库与驱动面向 .NET Standard 2.0，基础库中 Utils 面向 .NET Standard 2.1，其余面向 .NET Standard 2.0。
 

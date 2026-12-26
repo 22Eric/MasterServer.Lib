@@ -4,12 +4,12 @@
 		<TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <VersionPrefix>2.3.0</VersionPrefix>
+    <VersionPrefix>2.4.0</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.S7Net</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 S7netplus 的西门子 S7 PLC 驱动，支持单点和数组读写。</Description>
-    <PackageReleaseNotes>支持 PLC 2.3.0 的 PlcConfig 加载、Validate 和 ReadResult。校验 S7 连接参数、DB、字节及位偏移和读取范围。随包附带中文 XML 智能提示。</PackageReleaseNotes>
+    <PackageReleaseNotes>支持 AutoGroupPolling，按存储区、DB、类型和周期合并连续地址。继续使用 S7netplus 进行通信。</PackageReleaseNotes>
     
     <!-- 确定性编译配置 -->
     <Deterministic>true</Deterministic>

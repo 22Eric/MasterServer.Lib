@@ -1,12 +1,39 @@
 # MasterServer.Lib.Plc
 
-**PLC 点位、连接与轮询 · 2.3.0 · .NET Standard 2.0**
+**PLC 点位、连接与轮询 · 2.4.0 · .NET Standard 2.0**
 
 本包提供各协议共用的配置、单点、数组、采样和连接生命周期。下方示例在内存中模拟一次通信故障，无需设备。连接真实设备时直接安装对应驱动，NuGet 会自动带入本包。
 
-## 2.3.0 新功能
+## 2.4.0 多点订阅推荐用法
 
-本版新增 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.3.0。
+多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+
+```csharp
+var connection = line.Connection[0];
+connection.AutoGroupPolling = true;
+connection.MaxPollingGroupLength = 32;
+```
+
+长度单位见下文。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+
+```xml
+<AutoGroupPolling>true</AutoGroupPolling>
+<MaxPollingGroupLength>32</MaxPollingGroupLength>
+```
+
+内置驱动可合并同一连接实例、相同间隔、相同区域和类型的连续单点与数组。按原来的节点订阅质量、样本和数值变化。只轮询父数组时，仍由父数组提供每轮样本。派生类和不适合合并的地址走原路径。一轮共享读取和同步通知完成后再等待指定间隔。中途加入的点位从下一轮开始，慢回调会延迟同一轮的其他点位。
+
+单位随驱动而定，Modbus 使用寄存器或线圈，S7 使用字节，MC 使用字或位。零或省略时沿用驱动上限，超过驱动上限仍按驱动上限。此项只约束自动合并，超长的单个数组仍按原方式独立读取，请按设备限制手动分段。
+
+开启自动分组后，内置驱动在同一连接上按入队顺序执行每段读取和手动读写，已排队的写入无需等整轮轮询结束。进行中的通信不会被打断。写入和读回分别排队，超时后请核对设备状态。
+
+共享读取失败时，该段成员本轮均报告失败并保留上次成功值。修改连接、点表或开关前，请先等待轮询停止，再重新启动。
+
+按业务需要设置快、中、慢几个周期。相同点数下，地址越分散，每轮需要的通信次数通常越多。用同一点连续两次成功的 `Samples` 观察实际刷新间隔，单独记录失败和恢复时间。数值不变时仍有样本，不能仅凭 `DataChanged` 的次数判断刷新速度。
+
+## 配置与读写
+
+支持 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.4.0。
 
 ### 在编辑器里选择 API
 
@@ -81,12 +108,12 @@ catch (PlcConfigException ex)
 ```bash
 dotnet new console -n PlcDemo -f net8.0
 cd PlcDemo
-dotnet add package MasterServer.Lib.Plc --version 2.3.0
+dotnet add package MasterServer.Lib.Plc --version 2.4.0
 ```
 
 ## 连设备时选哪个包
 
-在项目目录中按下表选择协议包，版本统一使用 `2.3.0`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
+在项目目录中按下表选择协议包，版本统一使用 `2.4.0`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
 
 | 设备 | NuGet 包 | 连接类型 | XML 模块名 |
 | --- | --- | --- | --- |
@@ -181,10 +208,13 @@ public sealed class Counter : DataItem<int>
 - `PollingQualityChanged` 在首次收到结果和好坏状态切换时通知。`DataChanged` 仅在轮询发现有效值变化时通知，初值与默认值相同可能没有事件。直接读取不会触发这些轮询事件。
 - 数组的 `DataChanged` 提供 `NewArray` 完整快照和 `ChangedIndexes`、`OldValues`、`ChangedValues`。按相同位置配对这三个变更列表。
 - 每个点位的轮询串行执行，一轮完成后再等待指定间隔。订阅回调应尽快返回。需在回调中停止时调用 `StopPolling()`，不要同步等待当前回调结束。
+- 评估刷新周期时，用单调时钟记录同一订阅连续两次 `Samples` 回调的间隔，同时检查质量。实际间隔还包括同一连接上的排队、通信和通知耗时。未开启自动分组时，各个单点分别读取。
+- 对刷新要求相同、类型一致且地址连续的点位，可按驱动规则配置数组，只启动数组轮询并订阅数组的 `Samples`。若采用配置中的 `PollInterval`，显式调用 `array.StartPolling(TimeSpan.FromMilliseconds(array.PollInterval))`。数据量较大时一次数组读取可能涉及多个请求。
+- 只启动父数组轮询时，可对每个子项单独订阅 `DataChanged`。每轮结果和通信质量由父数组的 `Samples` 和 `PollingQualityChanged` 报告，子项不会转发这两个通知。界面若要同时显示几百个值，优先订阅数组的 `DataChanged`，按 `ChangedIndexes` 一次更新多个控件。同步回调耗时会推迟下一轮读取。
 - 在回调外用 `await point.StopPollingAsync()` 等待在途采集结束。关闭配置时用 `await line.StopAsync()` 等待各节点停止并断开连接。释放订阅与节点，独立使用的连接由调用方执行 `connection.Disconnect()`。
 - `TimeOut` 单位为毫秒，默认 5000。`ReConnectSeconds` 单位为秒，默认 1。复用连接实例，失败后由后续操作触发重连。若需要记录故障，可让应用通过 `MasterServer.Lib.Logging.LogProvider` 接入自己的日志工厂。
 
-## 从旧版升级到 2.3.0
+## 从旧版升级到 2.4.0
 
 - 同步升级核心库和已使用的驱动。已有单连接 XML 可以继续省略 `ConnectionId`。多个连接时要逐个指定，例如下面的 XML 片段把 `Count` 绑定到第二台设备。显式传入连接的读写重载仍使用调用方指定的实例。
 
@@ -206,4 +236,4 @@ public sealed class Counter : DataItem<int>
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.3.0](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.3.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.3.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.0/ContactOwners)

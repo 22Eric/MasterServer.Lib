@@ -6,7 +6,10 @@ using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc.S7Net
 {
-    /// <summary>西门子 S7 单点。同步读取推荐使用 ReadResult。</summary>
+    /// <summary>
+    /// 西门子 S7 单点。同步读取推荐使用 ReadResult。
+    /// 多个同类型数值连续存放且刷新周期相同时，可用 <see cref="S7Array{T}"/> 批量读取。
+    /// </summary>
     /// <typeparam name="T">点位数据的类型。</typeparam>
     public class S7Item<T> : DataItem<T>
     {
@@ -47,6 +50,9 @@ namespace MasterServer.Lib.Plc.S7Net
 
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(S7ConnectInfo);
+
+        internal override PollRange CreatePollRange() => GetType() == typeof(S7Item<T>)
+            ? S7TypeHelper.CreateRange<T>((S7ConnectInfo)ResolveConnection(), DataType, DB, Addr, 1, BitAdr) : null;
 
         private bool ValidAddress(out int start)
         {

@@ -1,8 +1,33 @@
 # MasterServer.Lib.Plc.ModbusRtu
 
-**Modbus RTU 串口主站 · 2.3.0 · .NET Standard 2.0**
+**Modbus RTU 串口主站 · 2.4.0 · .NET Standard 2.0**
 
-## 2.3.0 新功能
+## 2.4.0 多点订阅推荐用法
+
+多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+
+```csharp
+var connection = line.Connection[0];
+connection.AutoGroupPolling = true;
+connection.MaxPollingGroupLength = 32;
+```
+
+32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+
+```xml
+<AutoGroupPolling>true</AutoGroupPolling>
+<MaxPollingGroupLength>32</MaxPollingGroupLength>
+```
+
+同一串口连接实例和站号下，合并相同周期、相同类型的连续点位或数组。每段最多 100 个保持寄存器或 2,000 个线圈。500 个连续 Int16 按默认分段读遍一次需传输 1,065 字节，仍需预留传输和应答时间。
+
+按上述设置， 500 个连续 Int16 需 16 帧，共 1,208 字节。零或省略时沿用驱动上限，不能通过该设置提高驱动上限。单个数组本身过长时请手动拆分。
+
+启用自动分组时，同一连接上的分段读取与手动读写按入队顺序执行。已开始的通信不会被打断。
+
+共享读取失败时，该段成员本轮均报告失败并保留上次成功值。修改连接、点表或开关前，请先等待轮询停止，再重新启动。
+
+## 配置与读写
 
 本包附带中文 XML 智能提示。例如 SlaveId 提示站号范围，Parity 和 StopBits 提示可选值。点位由同版 Modbus 包提供。
 
@@ -17,10 +42,10 @@
 ```bash
 dotnet new console -n ModbusRtuDemo -f net8.0
 cd ModbusRtuDemo
-dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.3.0
+dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.4.0
 ```
 
-NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.3.0。
+NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.0。
 
 ## 2. 先在本机验证配置
 
@@ -129,6 +154,7 @@ public sealed class Line : BasePlcConfig
 - `BaudRate` 取正整数，`DataBits` 取 5 到 8，`SlaveId` 填字符串形式的站号 1 到 247。
 - `Parity` 可填 `None`、`Odd`、`Even`、`Mark`、`Space`。`StopBits` 可填 `One`、`OnePointFive` 或 `Two`，也兼容旧写法 `One5`。全部参数必须与设备一致。
 - 同一串口应由一个连接独占。避免多个配置或调试软件并发打开该端口。切换设备前先停止轮询并断开。
+- 连续同类型值可由数组轮询，按子项订阅 `DataChanged`，按数组订阅 `Samples`。先按实际波特率、字符格式和每轮请求响应总字节数估算传输时间，再加上帧间隔、设备响应及回调耗时。串口带宽紧张时将变化慢的量单独分组并降低读取频率。
 
 | C# 类型 | 访问区域 | 每个值的长度 |
 | --- | --- | --- |
@@ -166,4 +192,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.3.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.3.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.3.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.0/ContactOwners)

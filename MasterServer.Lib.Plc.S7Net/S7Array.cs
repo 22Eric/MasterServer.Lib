@@ -2,13 +2,14 @@ using Microsoft.Extensions.Logging;
 using MasterServer.Lib.Logging;
 using S7.Net;
 using System;
-using System.Collections;
-using System.IO;
 using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc.S7Net
 {
-    /// <summary>西门子 S7 连续数组，长度取自 DataItems 的元素数。</summary>
+    /// <summary>
+    /// 西门子 S7 连续数组，从 Addr 开始按 DataItems 数量连续读取，不按子项地址跳过空洞。
+    /// 请确认同一存储区内整段可读。超过协商的报文容量时，SDK 可能拆成多个请求。
+    /// </summary>
     /// <typeparam name="T">数组元素的类型。</typeparam>
     public class S7Array<T> : ArrayNode<T> where T : struct
     {
@@ -45,19 +46,10 @@ namespace MasterServer.Lib.Plc.S7Net
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(S7ConnectInfo);
 
-        internal static T[] Decode(object result, int length)
-        {
-            // S7netplus 对 count=1 返回标量，对多个位返回 BitArray。
-            if (length == 1 && result is T scalar) return new[] { scalar };
-            if (result is T[] values && values.Length == length) return values;
-            if (typeof(T) == typeof(bool) && result is BitArray bits && bits.Length == length)
-            {
-                var flags = new bool[length];
-                bits.CopyTo(flags, 0);
-                return (T[])(object)flags;
-            }
-            throw new System.IO.InvalidDataException($"S7 返回类型或数量不符，预期 {typeof(T).Name}[{length}]。");
-        }
+        internal override PollRange CreatePollRange() => GetType() == typeof(S7Array<T>)
+            ? S7TypeHelper.CreateRange<T>((S7ConnectInfo)ResolveConnection(), DataType, DB, Addr, DataItems?.Count ?? 0) : null;
+
+        internal static T[] Decode(object result, int length) => S7TypeHelper.Decode<T>(result, length);
 
         internal static void WriteBits(int start, bool[] data, Action<int, int, bool> write)
         {

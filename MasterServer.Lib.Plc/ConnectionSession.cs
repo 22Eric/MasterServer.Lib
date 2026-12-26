@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Runtime.ExceptionServices;
@@ -12,6 +13,9 @@ namespace MasterServer.Lib.Plc
     internal sealed class ConnectionSession
     {
         private readonly object _gate = new object();
+        private readonly LinkedList<object> _turns = new LinkedList<object>();
+        internal bool QueueOperations { get; set; }
+        internal int PendingOperations { get { lock (_turns) return _turns.Count; } }
         private object _endpoint;
         private object _client;
         private Func<bool> _alive;
@@ -76,6 +80,32 @@ namespace MasterServer.Lib.Plc
 
         // Hold the same gate for the whole operation, including all blocks of a write.
         public TResult Execute<TResult>(Func<TResult> operation)
+        {
+            // 连续读段可能在刚释放会话时反复抢先。分组连接按入队次序轮转，
+            // 同一线程在一次操作内的嵌套读写仍可重入，避免等待自身。
+            if (!QueueOperations || Monitor.IsEntered(_gate)) return ExecuteLocked(operation);
+
+            LinkedListNode<object> turn;
+            lock (_turns) turn = _turns.AddLast(operation);
+            try
+            {
+                lock (_turns)
+                    while (_turns.First != turn) Monitor.Wait(_turns);
+
+                return ExecuteLocked(operation);
+            }
+            finally
+            {
+                // SDK 失败或等待被中断时也移除本次请求。排队锁不覆盖 I/O。
+                lock (_turns)
+                {
+                    _turns.Remove(turn);
+                    if (_turns.Count != 0) Monitor.PulseAll(_turns);
+                }
+            }
+        }
+
+        private TResult ExecuteLocked<TResult>(Func<TResult> operation)
         {
             lock (_gate)
             {

@@ -33,6 +33,9 @@ namespace MasterServer.Lib.Plc.Mc
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(McConnectInfo);
 
+        internal override PollRange CreatePollRange() => GetType() == typeof(McArray<T>)
+            ? McBatch.CreateRange<T>((McConnectInfo)ResolveConnection(), Addr, DataItems?.Count ?? 0) : null;
+
         /// <summary>【高级】执行一次读取。驱动失败时应抛出异常，供 ReadResult、TryRead 和轮询识别。</summary>
         /// <param name="connection">显式指定的匹配协议的设备连接。</param>
         /// <returns>本次成功读取的值。</returns>
@@ -40,10 +43,7 @@ namespace MasterServer.Lib.Plc.Mc
         {
             if (Length == 0 || Length > ushort.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(Length));
-            var result = McConnector.Instance.Execute(connection, ReadArrayFromClient);
-            if (result == null || result.Length != Length)
-                throw new InvalidOperationException("MC 数组返回长度与配置不符。");
-            return CacheRead(result);
+            return CacheRead(McBatch.Read<T>(connection, Addr, Length));
         }
 
         /// <summary>将从起始位置开始的连续数据写入设备。写入后如需确认，请重新读取。</summary>
@@ -62,44 +62,6 @@ namespace MasterServer.Lib.Plc.Mc
                 PlcLog.Failure(logger, ex, "MC 数组写入", connection?.Id, Name, Addr);
                 return false;
             }
-        }
-
-        // 从客户端读取数组数据
-        private T[] ReadArrayFromClient(McpX client)
-        {
-            var type = typeof(T);
-            var address = McAddressParser.Parse(Addr);
-
-            if (type == typeof(bool))
-            {
-                return client.BatchReadBool(address.Prefix, address.Address, (ushort)Length).Cast<T>().ToArray();
-            }
-            else if (type == typeof(short))
-            {
-                return client.BatchReadInt16(address.Prefix, address.Address, (ushort)Length).Cast<T>().ToArray();
-            }
-            else if (type == typeof(ushort))
-            {
-                return client.BatchReadUInt16(address.Prefix, address.Address, (ushort)Length).Cast<T>().ToArray();
-            }
-            else if (type == typeof(int))
-            {
-                return client.BatchReadInt32(address.Prefix, address.Address, (ushort)Length).Cast<T>().ToArray();
-            }
-            else if (type == typeof(uint))
-            {
-                return client.BatchReadUInt32(address.Prefix, address.Address, (ushort)Length).Cast<T>().ToArray();
-            }
-            else if (type == typeof(float))
-            {
-                return client.BatchReadSingle(address.Prefix, address.Address, (ushort)Length).Cast<T>().ToArray();
-            }
-            else if (type == typeof(double))
-            {
-                return client.BatchReadDouble(address.Prefix, address.Address, (ushort)Length).Cast<T>().ToArray();
-            }
-
-            throw new NotSupportedException($"McpX 不支持数组读取类型 {type.FullName}");
         }
 
         // 向客户端写入数组数据

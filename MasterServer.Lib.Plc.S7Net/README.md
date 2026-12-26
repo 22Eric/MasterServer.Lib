@@ -1,8 +1,33 @@
 # MasterServer.Lib.Plc.S7Net
 
-**西门子 S7 客户端 · 2.3.0 · .NET Standard 2.0**
+**西门子 S7 客户端 · 2.4.0 · .NET Standard 2.0**
 
-## 2.3.0 新功能
+## 2.4.0 多点订阅推荐用法
+
+多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+
+```csharp
+var connection = line.Connection[0];
+connection.AutoGroupPolling = true;
+connection.MaxPollingGroupLength = 32;
+```
+
+32 表示每段最多 32 字节，最多可合并 16 个连续 INT。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+
+```xml
+<AutoGroupPolling>true</AutoGroupPolling>
+<MaxPollingGroupLength>32</MaxPollingGroupLength>
+```
+
+在同一连接、区域、DB、类型和周期内合并连续的单点与数组。支持数据块、输入、输出和存储区的定长数值及布尔位。每段最多 222 字节，实际分片由 S7netplus 按协商的 PDU 决定。字符串、计数器、定时器和超出上限的单个数组仍走原路径。
+
+在连接内设置 `<MaxPollingGroupLength>101</MaxPollingGroupLength>`，每段最多 101 字节，可容纳 50 个完整 INT。合并布尔位时会计入起始位偏移。零或省略时沿用驱动上限，不能通过该设置提高驱动上限。单个数组本身过长时请手动拆分。
+
+启用自动分组时，同一连接上的分段读取与手动读写按入队顺序执行。已开始的通信不会被打断。
+
+共享读取失败时，该段成员本轮均报告失败并保留上次成功值。修改连接、点表或开关前，请先等待轮询停止，再重新启动。
+
+## 配置与读写
 
 本包附带中文 XML 智能提示。例如 DB、Addr 与 BitAdr 的提示分别说明数据块编号、字节偏移和布尔位偏移。
 
@@ -17,10 +42,10 @@
 ```bash
 dotnet new console -n S7NetDemo -f net8.0
 cd S7NetDemo
-dotnet add package MasterServer.Lib.Plc.S7Net --version 2.3.0
+dotnet add package MasterServer.Lib.Plc.S7Net --version 2.4.0
 ```
 
-NuGet 会一并还原 PLC 核心库和 S7netplus 0.20.0。 已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.3.0。
+NuGet 会一并还原 PLC 核心库和 S7netplus 0.20.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.0。
 
 ## 2. 先在本机验证配置
 
@@ -145,6 +170,14 @@ dotnet run -- --watch
 - 只关心数值变化时订阅 `speed.DataChanged`。轮询时数组变化事件的 `NewArray` 是完整快照，`ChangedIndexes` 是变动下标。`counts["A"].Data` 是已读缓存。
 - `TimeOut` 以毫秒为单位，`ReConnectSeconds` 以秒为单位。连接失败后由之后的访问触发重连。复用连接对象，轮询中的同步读操作可能需要等到超时才能结束。单独停止点位用 `await speed.StopPollingAsync()`，关闭整套配置用 `await line.StopAsync()`。
 
+### 连续点位怎样减少请求
+
+上例的两个 INT 位于 DB1 的字节 10 至 13。需要一起刷新时，订阅 `counts.Samples` 并调用一次 `counts.StartPolling(TimeSpan.FromMilliseconds(200))`。每轮先检查 `sample.IsGood`，再按顺序从 `sample.Value[0]`、`sample.Value[1]` 取值。失败时子项缓存仍可能保留上一次读数。200 毫秒是每轮结束后的等待时间。
+
+若只关心 A 的数值变化，可以订阅 `counts["A"].DataChanged`，无需再启动子项轮询。每轮质量仍看 `counts.Samples`。
+
+同一数据区和 DB 内只合并已确认连续可读的同类型值。子项地址不会让数组跳过中间字节。遇到间隔、访问限制或不同刷新周期，分开配置。较长数组可能由 S7netplus 按协商的报文容量拆分。默认情况下单点轮询各自读取。
+
 ## 5. 写入与排错
 
 **写入会改变设备数据。** 仅在隔离台架上确认点位可写、值域和设备状态后，才将下面的调用放入示例的 `try` 内。示例程序本身没有写入分支。
@@ -156,4 +189,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.3.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.3.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.3.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.4.0/ContactOwners)

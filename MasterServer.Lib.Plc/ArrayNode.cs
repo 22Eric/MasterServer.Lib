@@ -67,7 +67,7 @@ namespace MasterServer.Lib.Plc
         [XmlAttribute]
         public string Addr { get; set; }
 
-        /// <summary>配置中的采集间隔，单位为毫秒。启动轮询时请显式传入时间间隔。</summary>
+        /// <summary>供宿主读取的间隔配置，默认 300 毫秒。使用时需将毫秒数转为 TimeSpan 再传给 <see cref="StartPolling(TimeSpan)"/>。</summary>
         [XmlAttribute]
         public int PollInterval { get; set; } = 300;
 
@@ -92,7 +92,7 @@ namespace MasterServer.Lib.Plc
         [XmlIgnore]
         public IObservable<bool> PollingQualityChanged => _polling.QualityChanged;
 
-        /// <summary>【推荐】每轮采样都通知。先检查 IsGood，再读取样本自身的 Value 或 Error。</summary>
+        /// <summary>【推荐】每轮数组采样都通知。先检查 IsGood，成功时按子项索引取 Value 中的值，失败时查看 Error。子项的 Samples 不转发此通知。</summary>
         [XmlIgnore]
         public IObservable<PollingSample<T[]>> Samples => _polling.Samples;
 
@@ -262,11 +262,25 @@ namespace MasterServer.Lib.Plc
         public PlcReadResult<T[]> ReadResult(ConnectInfo connection) =>
             PlcReadResult<T[]>.Read(() => connection, ConnectionType, ValidateRead, ReadChecked);
 
-        /// <summary>启动周期采集。每轮读取和通知完成后再等待指定间隔。</summary>
+        /// <summary>
+        /// 按数组轮询，每轮读取和通知完成后再等待指定间隔。实际刷新周期还包括排队、通信和回调耗时。
+        /// 启用 <see cref="ConnectInfo.AutoGroupPolling"/> 后可与相邻同类型点位或数组共享读取。
+        /// 请订阅数组的 <see cref="Samples"/> 判断本轮质量，无需为各子项另启轮询。
+        /// </summary>
         /// <param name="interval">每轮结束后的等待时间，至少一毫秒且总毫秒数不超过 Int32 上限。</param>
         public virtual void StartPolling(TimeSpan interval)
         {
-            _polling.Start(interval, ReadAsync, OnDataReceived, ReportPollingError);
+            _polling.Start(interval, ReadAsync, OnDataReceived, ReportPollingError, CreatePollRange, Slice);
+        }
+
+        internal virtual PollRange CreatePollRange() => null;
+
+        private static T[] Slice(Array values, int offset, int count)
+        {
+            if (values.Length == count) return (T[])values;
+            var copy = new T[count];
+            Array.Copy(values, offset, copy, 0, count);
+            return copy;
         }
 
         /// <summary>请求停止轮询。若需等待在途操作完成，请使用 StopPollingAsync。</summary>

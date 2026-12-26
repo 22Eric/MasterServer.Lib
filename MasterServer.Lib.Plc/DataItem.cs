@@ -92,7 +92,7 @@ namespace MasterServer.Lib.Plc
         [XmlAttribute]
         public string Default { get; set; }
 
-        /// <summary>仅在值变化时通知。需要每轮读数和异常时请订阅 Samples。</summary>
+        /// <summary>轮询发现值变化时通知。作为数组子项时可直接订阅，无需另启单点轮询。回调应尽快返回。</summary>
         [XmlIgnore]
         public IObservable<T> DataChanged => _dataChangedSubject.AsObservable();
 
@@ -104,7 +104,7 @@ namespace MasterServer.Lib.Plc
         [XmlIgnore]
         public IObservable<bool> PollingQualityChanged => _polling.QualityChanged;
 
-        /// <summary>【推荐】每轮采样都通知。先检查 IsGood，再读取样本自身的 Value 或 Error。</summary>
+        /// <summary>【推荐】对此点位启动轮询后每轮通知，包括共享读取。先检查 IsGood，再读取 Value 或 Error。只轮询父数组时，请订阅数组的 Samples。</summary>
         [XmlIgnore]
         public IObservable<PollingSample<T>> Samples => _polling.Samples;
 
@@ -232,13 +232,19 @@ namespace MasterServer.Lib.Plc
         public PlcReadResult<T> ReadResult(ConnectInfo connection) =>
             PlcReadResult<T>.Read(() => connection, ConnectionType, ValidateRead, ReadChecked);
 
-        /// <summary>启动周期采集。每轮读取和通知完成后再等待指定间隔。</summary>
+        /// <summary>
+        /// 轮询此点位，每轮读取和通知完成后再等待指定间隔。启用 <see cref="ConnectInfo.AutoGroupPolling"/> 时兼容点位可共享读取。
+        /// 实际刷新周期还包括排队、通信和回调耗时，可通过 <see cref="Samples"/> 观察每轮结果。
+        /// </summary>
         /// <param name="interval">每轮结束后的等待时间，至少一毫秒且总毫秒数不超过 Int32 上限。</param>
         public virtual void StartPolling(TimeSpan interval)
         {
             _polling.Start(interval, ReadAsync, OnDataReceived, ex =>
-                PlcLog.Failure(Logger, ex, "点位采集", EffectiveConnectionId, Name, Addr, ParentConfig));
+                PlcLog.Failure(Logger, ex, "点位采集", EffectiveConnectionId, Name, Addr, ParentConfig),
+                CreatePollRange, (values, offset, count) => ((T[])values)[offset]);
         }
+
+        internal virtual PollRange CreatePollRange() => null;
 
         /// <summary>请求停止轮询。若需等待在途操作完成，请使用 StopPollingAsync。</summary>
         public virtual void StopPolling() => _ = _polling.StopAsync();

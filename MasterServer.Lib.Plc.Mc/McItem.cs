@@ -33,6 +33,9 @@ namespace MasterServer.Lib.Plc.Mc
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(McConnectInfo);
 
+        internal override PollRange CreatePollRange() => GetType() == typeof(McItem<T>)
+            ? McBatch.CreateRange<T>((McConnectInfo)ResolveConnection(), Addr, 1) : null;
+
         /// <summary>【高级】执行一次读取。驱动失败时应抛出异常，供 ReadResult、TryRead 和轮询识别。</summary>
         /// <param name="connection">显式指定的匹配协议的设备连接。</param>
         /// <returns>本次成功读取的值。</returns>
