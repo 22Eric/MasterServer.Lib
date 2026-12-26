@@ -1,10 +1,23 @@
 # MasterServer.Lib.Plc.Mc
 
-**三菱 MC 协议客户端 · 2.3.0 · .NET Standard 2.0**
+**三菱 MC 协议客户端 · 2.4.0 · .NET Standard 2.0**
 
-## 2.4.0 自动分组轮询（候选，未发布）
+## 2.4.0 多点订阅推荐用法
 
-使用同版 2.4.0 候选核心和驱动，在启动轮询前设置 `line.Connection[0].AutoGroupPolling = true;` 或在对应的 `<Connection>` 内加 `<AutoGroupPolling>true</AutoGroupPolling>`。默认关闭，原有 `StartPolling` 和订阅调用保留。下方安装命令面向已发布的 2.3.0。
+多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+
+```csharp
+var connection = line.Connection[0];
+connection.AutoGroupPolling = true;
+connection.MaxPollingGroupLength = 32;
+```
+
+32 表示每段最多 32 个 D 字或 32 个 M 位。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+
+```xml
+<AutoGroupPolling>true</AutoGroupPolling>
+<MaxPollingGroupLength>32</MaxPollingGroupLength>
+```
 
 TCP 二进制帧下，同一连接、相同类型和周期的连续 D 区数值或 M 区布尔位可合并。每段最多 500 字或 500 位，Int32 和 Single 各占 2 字，Double 占 4 字。其他软元件、字符串、ASCII 和 UDP 仍走原读取路径。请确认机型允许整段访问。
 
@@ -14,7 +27,7 @@ TCP 二进制帧下，同一连接、相同类型和周期的连续 D 区数值�
 
 共享读取失败时，该段成员本轮均报告失败并保留上次成功值。修改连接、点表或开关前，请先等待轮询停止，再重新启动。
 
-## 2.3.0 稳定版
+## 配置与读写
 
 本包附带中文 XML 智能提示。预连接用 EnsureConnected，查看帧名用 GetRequestFrameName。旧的 Connect 和 ResolveRequestFrame 仍可调用。
 
@@ -29,12 +42,12 @@ TCP 二进制帧下，同一连接、相同类型和周期的连续 D 区数值�
 ```bash
 dotnet new console -n McDemo -f net8.0
 cd McDemo
-dotnet add package MasterServer.Lib.Plc.Mc --version 2.3.0
+dotnet add package MasterServer.Lib.Plc.Mc --version 2.4.0
 ```
 
-本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.3.0。
+本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.0。
 
-### 从 2.2.0 升级到 2.3.0
+### 从 2.2.0 升级到 2.4.0
 
 本版依赖 [McpX 0.13.0](https://www.nuget.org/packages/McpX/0.13.0)。原有 XML、点位、数组和轮询调用不变。正常读写会自动建立连接。如果只想提前建立会话或查看规范化的帧名称，可以在下方示例的 `--read` 分支中、第一次读取前加入以下代码。2.2.0 尚无这两个方法。
 
@@ -184,4 +197,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.3.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.3.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.3.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.0/ContactOwners)

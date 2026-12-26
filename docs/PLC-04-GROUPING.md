@@ -1,14 +1,16 @@
 # PLC-04 · 2.4.0 自动分组轮询
 
-**候选，未发布。** 既有应用不改配置时保持各自轮询。读数来自同一连接、类型一致、地址连续、间隔相同且设备允许整段访问时，可以让驱动自动合并请求。无需把单点重写成数组。
+既有应用不改配置时保持各自轮询。读数来自同一连接、类型一致、地址连续、间隔相同且设备允许整段访问时，可以让驱动自动合并请求。无需把单点重写成数组。
 
 ## 怎样启用
 
-使用同版 2.4.0 核心与驱动。点位绑定后，在首次 `StartPolling` 前为选定的连接开启 `AutoGroupPolling`。下面的 `line` 沿用 [Modbus TCP 示例](../MasterServer.Lib.Plc.Modbus/README.md)的单连接配置。示例的 `Speed` 从 0 开始，若要与 `Counts` 合并，请在**测试配置**中把同为 Int16 的数组起始地址改成 1。保留地址 10 时中间有空隙，驱动仍发送两次读取。
+使用同版 2.4.0 核心与驱动。多点订阅推荐在首次 `StartPolling` 前显式开启分组，并按设备能力设置长度。下面的 `line` 沿用 [Modbus TCP 示例](../MasterServer.Lib.Plc.Modbus/README.md)的单连接配置。示例的 `Speed` 从 0 开始，若要与 `Counts` 合并，请在**测试配置**中把同为 Int16 的数组起始地址改成 1。保留地址 10 时中间有空隙，驱动仍发送两次读取。
 
 ```csharp
-line.Connection[0].AutoGroupPolling = true;
-line.Connection[0].MaxPollingGroupLength = 32; // 示例设备允许每次读取 32 个寄存器
+var connection = line.Connection[0];
+connection.AutoGroupPolling = true;
+connection.MaxPollingGroupLength = 32;
+
 var period = TimeSpan.FromMilliseconds(100);
 using var speedChanges = line.Speed.DataChanged.Subscribe(value => Console.WriteLine(value));
 using var countSamples = line.Counts.Samples.Subscribe(sample =>

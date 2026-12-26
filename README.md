@@ -8,6 +8,18 @@ MasterServer.Lib 是一组用于 .NET 自动化应用的类库。本仓库是九
 
 使用 [PlcConfig](samples/PlcConfig/Program.cs) 一步加载并绑定 XML，用 `Validate()` 定位配置错误，用 `ReadResult()` 区分有效的零值与读取失败。原有读写方式继续可用。详见[入口选择建议](MasterServer.Lib.Plc/README.md#在编辑器里选择-api)和[各驱动读写对照](MasterServer.Lib.Plc/README.md#读写结果对照)。
 
+## 多点订阅推荐用法（PLC 2.4.0）
+
+在已绑定的单连接配置 `line` 上，先确认设备允许整段读取，再在首次 `StartPolling` 前设置。
+
+```csharp
+var connection = line.Connection[0];
+connection.AutoGroupPolling = true;
+connection.MaxPollingGroupLength = 32;
+```
+
+`32` 是自动合并的长度上限。Modbus 按寄存器或线圈计，S7 按字节计，MC 按字或位计。请根据设备调整。2.4.0 默认仍为 `false` 和 `0`，零表示沿用驱动上限。单个超长数组需自行拆分。
+
 ## 快速开始
 
 使用 Visual Studio 打开 [MasterServer.Lib.sln](MasterServer.Lib.sln)，或安装 .NET 8 SDK 和运行时后在仓库根目录执行以下命令。首次还原需要可用的 NuGet 源。
