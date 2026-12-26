@@ -67,7 +67,7 @@ namespace MasterServer.Lib.Plc
         [XmlAttribute]
         public string Addr { get; set; }
 
-        /// <summary>配置中的采集间隔，单位为毫秒。启动轮询时请显式传入时间间隔。</summary>
+        /// <summary>供宿主读取的间隔配置，默认 300 毫秒。使用时需将毫秒数转为 TimeSpan 再传给 <see cref="StartPolling(TimeSpan)"/>。</summary>
         [XmlAttribute]
         public int PollInterval { get; set; } = 300;
 
@@ -262,7 +262,10 @@ namespace MasterServer.Lib.Plc
         public PlcReadResult<T[]> ReadResult(ConnectInfo connection) =>
             PlcReadResult<T[]>.Read(() => connection, ConnectionType, ValidateRead, ReadChecked);
 
-        /// <summary>启动周期采集。每轮读取和通知完成后再等待指定间隔。</summary>
+        /// <summary>
+        /// 按数组轮询，每轮读取和通知完成后再等待指定间隔。实际刷新周期还包括排队、通信和回调耗时。
+        /// 请订阅数组的 <see cref="Samples"/> 判断本轮质量，无需为各子项另启轮询。
+        /// </summary>
         /// <param name="interval">每轮结束后的等待时间，至少一毫秒且总毫秒数不超过 Int32 上限。</param>
         public virtual void StartPolling(TimeSpan interval)
         {

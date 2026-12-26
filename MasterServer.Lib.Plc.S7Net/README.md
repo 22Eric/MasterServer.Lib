@@ -145,6 +145,12 @@ dotnet run -- --watch
 - 只关心数值变化时订阅 `speed.DataChanged`。轮询时数组变化事件的 `NewArray` 是完整快照，`ChangedIndexes` 是变动下标。`counts["A"].Data` 是已读缓存。
 - `TimeOut` 以毫秒为单位，`ReConnectSeconds` 以秒为单位。连接失败后由之后的访问触发重连。复用连接对象，轮询中的同步读操作可能需要等到超时才能结束。单独停止点位用 `await speed.StopPollingAsync()`，关闭整套配置用 `await line.StopAsync()`。
 
+### 连续点位怎样减少请求
+
+上例的两个 INT 位于 DB1 的字节 10 至 13。需要一起刷新时，订阅 `counts.Samples` 并调用一次 `counts.StartPolling(TimeSpan.FromMilliseconds(200))`。每轮先检查 `sample.IsGood`，再按顺序从 `sample.Value[0]`、`sample.Value[1]` 取值。失败时子项缓存仍可能保留上一次读数。200 毫秒是每轮结束后的等待时间。
+
+同一数据区和 DB 内只合并已确认连续可读的同类型值。子项地址不会让数组跳过中间字节。遇到间隔、访问限制或不同刷新周期，分开配置。较长数组可能由 S7netplus 按协商的报文容量拆分。单点轮询不会自动合并。
+
 ## 5. 写入与排错
 
 **写入会改变设备数据。** 仅在隔离台架上确认点位可写、值域和设备状态后，才将下面的调用放入示例的 `try` 内。示例程序本身没有写入分支。

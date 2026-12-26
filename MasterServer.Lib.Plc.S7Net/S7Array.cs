@@ -8,7 +8,10 @@ using System.Xml.Serialization;
 
 namespace MasterServer.Lib.Plc.S7Net
 {
-    /// <summary>西门子 S7 连续数组，长度取自 DataItems 的元素数。</summary>
+    /// <summary>
+    /// 西门子 S7 连续数组，从 Addr 开始按 DataItems 数量连续读取，不按子项地址跳过空洞。
+    /// 请确认同一存储区内整段可读。超过协商的报文容量时，SDK 可能拆成多个请求。
+    /// </summary>
     /// <typeparam name="T">数组元素的类型。</typeparam>
     public class S7Array<T> : ArrayNode<T> where T : struct
     {

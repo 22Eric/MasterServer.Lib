@@ -232,7 +232,10 @@ namespace MasterServer.Lib.Plc
         public PlcReadResult<T> ReadResult(ConnectInfo connection) =>
             PlcReadResult<T>.Read(() => connection, ConnectionType, ValidateRead, ReadChecked);
 
-        /// <summary>启动周期采集。每轮读取和通知完成后再等待指定间隔。</summary>
+        /// <summary>
+        /// 独立轮询此点位，每轮读取和通知完成后再等待指定间隔。同一连接上的内置驱动读写会排队。
+        /// 实际刷新周期还包括排队、通信和回调耗时，可通过 <see cref="Samples"/> 观察每轮结果。
+        /// </summary>
         /// <param name="interval">每轮结束后的等待时间，至少一毫秒且总毫秒数不超过 Int32 上限。</param>
         public virtual void StartPolling(TimeSpan interval)
         {

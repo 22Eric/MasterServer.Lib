@@ -181,6 +181,8 @@ public sealed class Counter : DataItem<int>
 - `PollingQualityChanged` 在首次收到结果和好坏状态切换时通知。`DataChanged` 仅在轮询发现有效值变化时通知，初值与默认值相同可能没有事件。直接读取不会触发这些轮询事件。
 - 数组的 `DataChanged` 提供 `NewArray` 完整快照和 `ChangedIndexes`、`OldValues`、`ChangedValues`。按相同位置配对这三个变更列表。
 - 每个点位的轮询串行执行，一轮完成后再等待指定间隔。订阅回调应尽快返回。需在回调中停止时调用 `StopPolling()`，不要同步等待当前回调结束。
+- 评估刷新周期时，用单调时钟记录同一订阅连续两次 `Samples` 回调的间隔，同时检查质量。实际间隔还包括同一连接上的排队、通信和通知耗时。多个单点分别启动轮询会各自发起读取。
+- 对刷新要求相同、类型一致且地址连续的点位，可按驱动规则配置数组，只启动数组轮询并订阅数组的 `Samples`。若采用配置中的 `PollInterval`，显式调用 `array.StartPolling(TimeSpan.FromMilliseconds(array.PollInterval))`。数据量较大时一次数组读取可能涉及多个请求。
 - 在回调外用 `await point.StopPollingAsync()` 等待在途采集结束。关闭配置时用 `await line.StopAsync()` 等待各节点停止并断开连接。释放订阅与节点，独立使用的连接由调用方执行 `connection.Disconnect()`。
 - `TimeOut` 单位为毫秒，默认 5000。`ReConnectSeconds` 单位为秒，默认 1。复用连接实例，失败后由后续操作触发重连。若需要记录故障，可让应用通过 `MasterServer.Lib.Logging.LogProvider` 接入自己的日志工厂。
 
