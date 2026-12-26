@@ -1,6 +1,6 @@
 # PLC-04 · 500 个点位的订阅评估
 
-**四种驱动都可以用数组轮询向 500 个子项分发变化。** 同一连接能否按时刷新，还取决于每轮实际请求数、设备响应时间和回调负载。以下记录 PLC 2.3.0 的独立轮询基线。2.4.0 候选的可选合并及复测见[自动分组轮询](PLC-04-GROUPING.md)。
+**四种驱动都可以用数组轮询向 500 个子项分发变化。** 同一连接能否按时刷新，还取决于每轮实际请求数、设备响应时间和回调负载。以下记录 PLC 2.3.0 的独立轮询基线。2.4.0 的配置与复测见[自动分组轮询](PLC-04-GROUPING.md)。
 
 ## 先确认订阅方式
 
@@ -30,7 +30,7 @@
 
 ### 复测方法
 
-在仓库根目录用 .NET 8 SDK 运行[订阅测试](../MasterServer.Lib.Plc.Tests/Acquisition/SubscriptionScaleTests.cs)。第一条是随常规测试执行的功能验证，每组 3 轮。第二条只延长 Modbus TCP 对照，设置 4 至 100 轮时开启计时。2.4.0 候选新增自动分组与 500 个独立单点计时，旧路径会临时提高线程池下限，完整运行可能需要几分钟。测试创建本机临时端口，无需真实设备。
+在仓库根目录用 .NET 8 SDK 运行[订阅测试](../MasterServer.Lib.Plc.Tests/Acquisition/SubscriptionScaleTests.cs)。第一条是随常规测试执行的功能验证，每组 3 轮。第二条只延长 Modbus TCP 对照，设置 4 至 100 轮时开启计时。2.4.0 新增自动分组与 500 个独立单点计时，旧路径会临时提高线程池下限，完整运行可能需要几分钟。测试创建本机临时端口，无需真实设备。
 
 ```bash
 dotnet test MasterServer.Lib.Plc.Tests -c Release --filter "TestCategory=PlcScale"
