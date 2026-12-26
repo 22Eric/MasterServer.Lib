@@ -133,7 +133,7 @@ public class McCompatibilityTests
     }
 
     // Echo the route and, for 4E, the serial number. Check the command, D address, count and payload.
-    private static async Task Exchange(NetworkStream stream, CancellationToken token,
+    internal static async Task Exchange(NetworkStream stream, CancellationToken token,
         int subheader, byte[] command, byte[] words)
     {
         var header = new byte[subheader == 0x50 ? 9 : 13];
@@ -144,7 +144,7 @@ public class McCompatibilityTests
         await stream.ReadExactlyAsync(body, token);
         CollectionAssert.AreEqual(command, body[2..]);
         header[0] |= 0x80;
-        header[^2] = (byte)(2 + words.Length);
+        BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(header.Length - 2), checked((ushort)(2 + words.Length)));
         await stream.WriteAsync(header.Concat(new byte[2]).Concat(words).ToArray(), token);
     }
 }

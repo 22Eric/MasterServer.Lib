@@ -25,6 +25,7 @@ internal sealed class S7Loopback : IAsyncDisposable
     internal int Confirmations { get; private set; }
     internal volatile bool Offline;
     internal bool DropWriteReply { get; init; }
+    internal Func<int, short>? ReadWord { get; init; }
     internal volatile int BadAddress = -1;
     internal volatile Func<Task>? BeforeReply;
     private volatile TaskCompletionSource closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -139,6 +140,7 @@ internal sealed class S7Loopback : IAsyncDisposable
             for (int p = start; p < start + length; p += 2)
             {
                 short value = words[p]; // 未声明的空洞不能被连续读取。
+                if (ReadWord != null && p != Command) value = ReadWord(p);
                 data.Add((byte)(value >> 8));
                 data.Add((byte)value);
             }

@@ -129,6 +129,7 @@ public sealed class Line : BasePlcConfig
 - `BaudRate` 取正整数，`DataBits` 取 5 到 8，`SlaveId` 填字符串形式的站号 1 到 247。
 - `Parity` 可填 `None`、`Odd`、`Even`、`Mark`、`Space`。`StopBits` 可填 `One`、`OnePointFive` 或 `Two`，也兼容旧写法 `One5`。全部参数必须与设备一致。
 - 同一串口应由一个连接独占。避免多个配置或调试软件并发打开该端口。切换设备前先停止轮询并断开。
+- 连续同类型值可由数组轮询，按子项订阅 `DataChanged`，按数组订阅 `Samples`。先按实际波特率、字符格式和每轮请求响应总字节数估算传输时间，再加上帧间隔、设备响应及回调耗时。串口带宽紧张时将变化慢的量单独分组并降低读取频率。
 
 | C# 类型 | 访问区域 | 每个值的长度 |
 | --- | --- | --- |

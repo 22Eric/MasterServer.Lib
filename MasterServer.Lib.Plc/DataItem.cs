@@ -92,7 +92,7 @@ namespace MasterServer.Lib.Plc
         [XmlAttribute]
         public string Default { get; set; }
 
-        /// <summary>仅在值变化时通知。需要每轮读数和异常时请订阅 Samples。</summary>
+        /// <summary>轮询发现值变化时通知。作为数组子项时可直接订阅，无需另启单点轮询。回调应尽快返回。</summary>
         [XmlIgnore]
         public IObservable<T> DataChanged => _dataChangedSubject.AsObservable();
 
@@ -104,7 +104,7 @@ namespace MasterServer.Lib.Plc
         [XmlIgnore]
         public IObservable<bool> PollingQualityChanged => _polling.QualityChanged;
 
-        /// <summary>【推荐】每轮采样都通知。先检查 IsGood，再读取样本自身的 Value 或 Error。</summary>
+        /// <summary>【推荐】此点位独立轮询时每轮通知。先检查 IsGood，再读取 Value 或 Error。只轮询父数组时，请订阅数组的 Samples。</summary>
         [XmlIgnore]
         public IObservable<PollingSample<T>> Samples => _polling.Samples;
 

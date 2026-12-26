@@ -149,6 +149,8 @@ dotnet run -- --watch
 
 上例的两个 INT 位于 DB1 的字节 10 至 13。需要一起刷新时，订阅 `counts.Samples` 并调用一次 `counts.StartPolling(TimeSpan.FromMilliseconds(200))`。每轮先检查 `sample.IsGood`，再按顺序从 `sample.Value[0]`、`sample.Value[1]` 取值。失败时子项缓存仍可能保留上一次读数。200 毫秒是每轮结束后的等待时间。
 
+若只关心 A 的数值变化，可以订阅 `counts["A"].DataChanged`，无需再启动子项轮询。每轮质量仍看 `counts.Samples`。
+
 同一数据区和 DB 内只合并已确认连续可读的同类型值。子项地址不会让数组跳过中间字节。遇到间隔、访问限制或不同刷新周期，分开配置。较长数组可能由 S7netplus 按协商的报文容量拆分。单点轮询不会自动合并。
 
 ## 5. 写入与排错

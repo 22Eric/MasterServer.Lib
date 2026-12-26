@@ -92,7 +92,7 @@ namespace MasterServer.Lib.Plc
         [XmlIgnore]
         public IObservable<bool> PollingQualityChanged => _polling.QualityChanged;
 
-        /// <summary>【推荐】每轮采样都通知。先检查 IsGood，再读取样本自身的 Value 或 Error。</summary>
+        /// <summary>【推荐】每轮数组采样都通知。先检查 IsGood，成功时按子项索引取 Value 中的值，失败时查看 Error。子项的 Samples 不转发此通知。</summary>
         [XmlIgnore]
         public IObservable<PollingSample<T[]>> Samples => _polling.Samples;
 

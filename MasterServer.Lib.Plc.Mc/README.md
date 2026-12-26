@@ -147,6 +147,7 @@ public sealed class Line : BasePlcConfig
 
 - `Addr` 写软元件前缀和编号，例如 `new McItem<bool> { Addr = "M100" }`、`new McItem<float> { Addr = "D220" }`。前缀须在 McpX 支持的范围内。
 - 单点和数组可选 `bool`、`short`、`ushort`、`int`、`uint`、`float`、`double`。D 区的 `short` 和 `ushort` 各用 1 字，`int`、`uint`、`float` 各用 2 字，`double` 用 4 字。D220 上的一个 float 会占用 D220 和 D221。
+- 同一软元件区内连续、同类型的值可按相同刷新要求组成数组。只启动数组轮询，子项可分别订阅 `DataChanged`，本轮质量看数组的 `Samples`。批量点数请按目标机型、帧格式和访问单位核对。
 - 字符串用 `new McItem<string> { Addr = "D230", Length = 8 }`。`Length` 按字计，此处是 16 字节。按 Shift_JIS 编码后的长度预留空间。
 
 确认使用已授权的测试设备和可读地址，修改当前生效的代码或 XML。以下两条命令分别执行一次读取和约 10 秒的速度轮询。
