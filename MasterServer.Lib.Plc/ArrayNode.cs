@@ -264,12 +264,23 @@ namespace MasterServer.Lib.Plc
 
         /// <summary>
         /// 按数组轮询，每轮读取和通知完成后再等待指定间隔。实际刷新周期还包括排队、通信和回调耗时。
+        /// 启用 <see cref="ConnectInfo.AutoGroupPolling"/> 后可与相邻同类型点位或数组共享读取。
         /// 请订阅数组的 <see cref="Samples"/> 判断本轮质量，无需为各子项另启轮询。
         /// </summary>
         /// <param name="interval">每轮结束后的等待时间，至少一毫秒且总毫秒数不超过 Int32 上限。</param>
         public virtual void StartPolling(TimeSpan interval)
         {
-            _polling.Start(interval, ReadAsync, OnDataReceived, ReportPollingError);
+            _polling.Start(interval, ReadAsync, OnDataReceived, ReportPollingError, CreatePollRange, Slice);
+        }
+
+        internal virtual PollRange CreatePollRange() => null;
+
+        private static T[] Slice(Array values, int offset, int count)
+        {
+            if (values.Length == count) return (T[])values;
+            var copy = new T[count];
+            Array.Copy(values, offset, copy, 0, count);
+            return copy;
         }
 
         /// <summary>请求停止轮询。若需等待在途操作完成，请使用 StopPollingAsync。</summary>

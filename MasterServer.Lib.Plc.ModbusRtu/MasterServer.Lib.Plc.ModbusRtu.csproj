@@ -5,12 +5,12 @@
 	  <TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <VersionPrefix>2.3.0</VersionPrefix>
+    <VersionPrefix>2.4.0</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.ModbusRtu</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 NModbus.Serial 的 Modbus RTU 串口驱动，支持线圈和保持寄存器读写。</Description>
-    <PackageReleaseNotes>支持 PLC 2.3.0 的 PlcConfig 加载、Validate 和 ReadResult。校验 RTU 站号、串口参数与完整读取范围。随包附带中文 XML 智能提示。</PackageReleaseNotes>
+    <PackageReleaseNotes>复用 Modbus 自动分组读取，可按连接启用 AutoGroupPolling。保持原串口设置和订阅接口。</PackageReleaseNotes>
 
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>

@@ -20,6 +20,9 @@ namespace MasterServer.Lib.Plc.Modbus
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(BaseModbusConnectInfo);
 
+        internal override PollRange CreatePollRange() => GetType() == typeof(ModbusItem<T>)
+            ? ModbusTransfer.CreateRange<T>((BaseModbusConnectInfo)ResolveConnection(), Addr, 1) : null;
+
         // 保留同步 Read 的旧返回约定。轮询和 TryRead 使用能区分失败的读取路径。
         /// <summary>【兼容】同步读取单点，通信失败时可能返回类型默认值。推荐使用 <see cref="DataItem{T}.ReadResult(ConnectInfo)"/> 区分成功与失败。</summary>
         /// <param name="connection">显式指定的匹配协议的设备连接。</param>

@@ -2,7 +2,15 @@
 
 **三菱 MC 协议客户端 · 2.3.0 · .NET Standard 2.0**
 
-## 2.3.0 新功能
+## 2.4.0 自动分组轮询（候选，未发布）
+
+使用同版 2.4.0 候选核心和驱动，在启动轮询前设置 `line.Connection[0].AutoGroupPolling = true;` 或在对应的 `<Connection>` 内加 `<AutoGroupPolling>true</AutoGroupPolling>`。默认关闭，原有 `StartPolling` 和订阅调用保留。下方安装命令面向已发布的 2.3.0。
+
+TCP 二进制帧下，同一连接、相同类型和周期的连续 D 区数值或 M 区布尔位可合并。每段最多 500 字或 500 位，Int32 和 Single 各占 2 字，Double 占 4 字。其他软元件、字符串、ASCII 和 UDP 仍走原读取路径。请确认机型允许整段访问。
+
+共享读取失败时，该段成员本轮均报告失败并保留上次成功值。修改连接、点表或开关前，请先等待轮询停止，再重新启动。
+
+## 2.3.0 稳定版
 
 本包附带中文 XML 智能提示。预连接用 EnsureConnected，查看帧名用 GetRequestFrameName。旧的 Connect 和 ResolveRequestFrame 仍可调用。
 

@@ -15,7 +15,7 @@ using NModbus.Utility;
 
 namespace MasterServer.Lib.Plc.Tests.Acquisition;
 
-/// <summary>同一连接、500 个连续 Int16，每个值每轮都变。只轮询数组，逐项检查通知。</summary>
+/// <summary>同一连接、500 个连续 Int16，每个值每轮都变。核对逐项订阅与读取次数。</summary>
 [TestClass, DoNotParallelize, TestCategory("PlcScale")]
 public class SubscriptionScaleTests
 {
@@ -27,21 +27,34 @@ public class SubscriptionScaleTests
     private static short Value(int index, int round) => (short)((index + 1) * (round % 2 == 0 ? 1 : -1));
 
     [DataTestMethod]
-    [DataRow(100, true)]
-    [DataRow(50, true)]
-    [DataRow(5, true)]
-    [DataRow(1, true)]
-    [DataRow(1, false)]
-    public async Task ModbusTcpKeepsTheSameTableAcrossGroupSizes(int groups, bool subscribe)
+    [DataRow(100, true, false)]
+    [DataRow(50, true, false)]
+    [DataRow(5, true, false)]
+    [DataRow(1, true, false)]
+    [DataRow(1, false, false)]
+    [DataRow(100, true, true)]
+    [DataRow(50, true, true)]
+    [DataRow(500, true, true)]
+    public async Task ModbusTcpKeepsTheSameTableAcrossGroupSizes(int groups, bool subscribe, bool grouped)
     {
         int rounds = int.Parse(Environment.GetEnvironmentVariable("PLC_SCALE_ROUNDS") ?? "3");
         Assert.IsTrue(rounds is >= 3 and <= 100);
         bool measure = rounds > 3;
+        if (measure && groups == Points)
+            await CompareModbusAsync(groups, subscribe, false, rounds);
+        await CompareModbusAsync(groups, subscribe, grouped, rounds);
+    }
+
+    private static async Task CompareModbusAsync(int groups, bool subscribe, bool grouped, int rounds)
+    {
+        bool measure = rounds > 3;
+        if (measure) Console.WriteLine($"AutoGroupPolling={grouped}");
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var connection = new ModbusConnectInfo
         {
-            Address = IPAddress.Loopback.ToString(), Port = ((IPEndPoint)listener.LocalEndpoint).Port, SlaveId = "1"
+            Address = IPAddress.Loopback.ToString(), Port = ((IPEndPoint)listener.LocalEndpoint).Port, SlaveId = "1",
+            AutoGroupPolling = grouped
         };
         using var cancel = new CancellationTokenSource();
         var factory = new ModbusFactory();
@@ -49,21 +62,32 @@ public class SubscriptionScaleTests
         var registers = new Registers(measure);
         network.AddSlave(factory.CreateSlave(1, registers));
         var server = network.ListenAsync(cancel.Token);
-        var nodes = Enumerable.Range(0, groups)
-            .Select(i => new ModbusArray<short> { Addr = (i * Points / groups).ToString() }).ToArray();
 
         // 同步轮询与回环端共用测试进程。给收发预留线程，避免把线程池扩容时间算作通信时间。
         ThreadPool.GetMinThreads(out int workers, out int io);
         try
         {
-            if (workers < groups + 4) ThreadPool.SetMinThreads(groups + 4, io);
-            await Exercise(connection, nodes, rounds, subscribe, measure);
-            Assert.AreEqual(Math.Max(5, groups) * rounds, registers.Requests);
+            // 不为自动分组提高线程池下限。单点旧路径仅在计时时提供足够的阻塞线程。
+            int minimum = grouped ? workers : groups + 4;
+            if (workers < minimum) ThreadPool.SetMinThreads(minimum, io);
+            if (groups == Points)
+                await ExerciseItems(connection, i => new ModbusItem<short> { Addr = i.ToString() }, rounds, measure);
+            else
+                await Exercise(connection, Enumerable.Range(0, groups)
+                    .Select(i => new ModbusArray<short> { Addr = (i * Points / groups).ToString() }).ToArray(),
+                    rounds, subscribe, measure);
+            if (grouped)
+            {
+                // 冷启动时可能分两批加入，稳定后每轮 5 帧。
+                Assert.IsTrue(registers.Requests >= 5 * rounds && registers.Requests <= 5 * rounds + 6,
+                    $"分组后共读取 {registers.Requests} 次。");
+            }
+            else Assert.AreEqual(Math.Max(5, groups) * rounds, registers.Requests);
             if (measure) Console.WriteLine($"requests={registers.Requests} delayMs={S7BaselineTests.Quantiles(registers.Delays)}");
         }
         finally
         {
-            if (workers < groups + 4) ThreadPool.SetMinThreads(workers, io);
+            ThreadPool.SetMinThreads(workers, io);
             // NModbus 取消监听时会关闭等待 Accept 的套接字。
             bool accepting = !server.IsCompleted;
             cancel.Cancel();
@@ -73,8 +97,66 @@ public class SubscriptionScaleTests
         }
     }
 
-    [TestMethod]
-    public async Task S7DeliversEveryChangeAcrossPduBoundaries()
+    private static async Task ExerciseItems(ConnectInfo connection, Func<int, DataItem<short>> create,
+        int rounds, bool measure = false)
+    {
+        var line = new Line { Connection = [connection] };
+        using var resources = new CompositeDisposable();
+        var nodes = Enumerable.Range(0, Points).Select(create).ToArray();
+        var times = new List<long>[Points];
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        int remaining = Points;
+        var samples = new int[Points];
+        for (int i = 0; i < Points; i++)
+        {
+            int index = i;
+            var node = nodes[i];
+            var trace = times[i] = [];
+            resources.Add(node);
+            node.ParentConfig = line;
+            resources.Add(node.Samples.Subscribe(sample =>
+            {
+                if (!sample.IsGood) finished.TrySetException(sample.Error);
+                else if (sample.Value != Value(index, samples[index]++))
+                    finished.TrySetException(new InvalidDataException($"点位 {index} 样本异常。"));
+            }));
+            resources.Add(node.DataChanged.Subscribe(value =>
+            {
+                if (value != Value(index, trace.Count))
+                    finished.TrySetException(new InvalidDataException($"点位 {index} 通知异常。"));
+                trace.Add(Stopwatch.GetTimestamp());
+                if (trace.Count != rounds) return;
+                node.StopPolling();
+                if (Interlocked.Decrement(ref remaining) == 0) finished.TrySetResult();
+            }));
+        }
+        long begin = Stopwatch.GetTimestamp();
+        try
+        {
+            // 固定跨协议帧断言的首轮成员。Modbus TCP 的前后计时不持有此锁。
+            void Start()
+            {
+                foreach (var node in nodes) node.StartPolling(TimeSpan.FromMilliseconds(measure ? 40 : 1));
+            }
+            if (connection is ModbusConnectInfo) Start();
+            else lock (connection.Groups) Start();
+            await finished.Task.WaitAsync(measure ? TimeSpan.FromSeconds(30 + rounds * 12) : TimeSpan.FromSeconds(30));
+        }
+        finally
+        {
+            await Task.WhenAll(nodes.Select(node => node.StopPollingAsync())).WaitAsync(Limit);
+            await line.StopAsync();
+        }
+        Assert.IsTrue(samples.All(n => n == rounds));
+        CollectionAssert.AreEqual(Enumerable.Range(0, Points).Select(i => Value(i, rounds - 1)).ToArray(),
+            nodes.Select(n => n.Data).ToArray());
+        if (measure) PrintIntervals(times, samples.Sum(), begin);
+    }
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task S7DeliversEveryChangeAcrossPduBoundaries(bool grouped)
     {
         int[] rounds = new int[Points];
         await using var device = new S7Loopback(Enumerable.Range(0, Points).Select(i => 256 + i * 2).ToArray())
@@ -85,18 +167,85 @@ public class SubscriptionScaleTests
                 return Value(i, rounds[i]++);
             }
         };
-        await Exercise(device.Connection, [new S7Array<short> { Addr = "256" }], 3);
+        device.Connection.AutoGroupPolling = grouped;
+        if (grouped)
+            await ExerciseItems(device.Connection, i => new S7Item<short> { Addr = (256 + i * 2).ToString() }, 3);
+        else await Exercise(device.Connection, [new S7Array<short> { Addr = "256" }], 3);
         Assert.AreEqual(3 * 5, device.Reads); // 1000 字节，每帧最多 222 字节。
     }
 
     [TestMethod]
-    public async Task McBinary3EDeliversEveryWordFromOneBatch()
+    public async Task S7BitsCrossAByteBoundaryAndKeepDbAndAreaSeparate()
+    {
+        await using var device = new S7Loopback([256]) { ReadWord = _ => unchecked((short)0x8001) };
+        device.Connection.AutoGroupPolling = true;
+        var line = new Line { Connection = [device.Connection] };
+        using var a = new S7Item<bool> { ParentConfig = line, Addr = "256", BitAdr = 7 };
+        using var b = new S7Item<bool> { ParentConfig = line, Addr = "257", BitAdr = 0 };
+        using var other = new S7Item<bool> { ParentConfig = line, Addr = "257", DB = 2 };
+        Assert.AreNotEqual(a.CreatePollRange().Key, other.CreatePollRange().Key);
+        other.DB = 1;
+        other.DataType = S7.Net.DataType.Memory;
+        Assert.AreNotEqual(a.CreatePollRange().Key, other.CreatePollRange().Key);
+        await CheckPairAsync(device.Connection, a, b, true, true);
+        Assert.AreEqual(1, device.Reads);
+    }
+
+    [TestMethod]
+    public async Task McBinaryMCoilsUseBitUnits()
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var connection = new McConnectInfo
         {
-            Address = IPAddress.Loopback.ToString(), Port = ((IPEndPoint)listener.LocalEndpoint).Port
+            Address = IPAddress.Loopback.ToString(), Port = ((IPEndPoint)listener.LocalEndpoint).Port,
+            AutoGroupPolling = true
+        };
+        var line = new Line { Connection = [connection] };
+        using var a = new McItem<bool> { ParentConfig = line, Addr = "M13", Data = true };
+        using var b = new McItem<bool> { ParentConfig = line, Addr = "M14" };
+        using var timeout = new CancellationTokenSource(Limit);
+        async Task Serve()
+        {
+            using var client = await listener.AcceptTcpClientAsync(timeout.Token);
+            await McCompatibilityTests.Exchange(client.GetStream(), timeout.Token, 0x50,
+                [1, 4, 1, 0, 13, 0, 0, 0x90, 2, 0], [0x01]);
+        }
+        try { await Task.WhenAll(Serve(), CheckPairAsync(connection, a, b, false, true)); }
+        finally { connection.Disconnect(); }
+    }
+
+    private static async Task CheckPairAsync(ConnectInfo connection, DataItem<bool> a, DataItem<bool> b,
+        bool expectedA, bool expectedB)
+    {
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var observer = b.Samples.Subscribe(sample =>
+        {
+            if (!sample.IsGood) done.TrySetException(sample.Error);
+        });
+        using var changed = b.DataChanged.Subscribe(_ => done.TrySetResult());
+        lock (connection.Groups)
+        {
+            b.StartPolling(TimeSpan.FromMinutes(1));
+            a.StartPolling(TimeSpan.FromMinutes(1));
+        }
+        try { await done.Task.WaitAsync(Limit); }
+        finally { await Task.WhenAll(a.StopPollingAsync(), b.StopPollingAsync()).WaitAsync(Limit); }
+        Assert.AreEqual(expectedA, a.Data);
+        Assert.AreEqual(expectedB, b.Data);
+    }
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task McBinary3EDeliversEveryWordFromOneBatch(bool grouped)
+    {
+        using var listener = new TcpListener(IPAddress.Loopback, 0);
+        listener.Start();
+        var connection = new McConnectInfo
+        {
+            Address = IPAddress.Loopback.ToString(), Port = ((IPEndPoint)listener.LocalEndpoint).Port,
+            AutoGroupPolling = grouped
         };
         using var timeout = new CancellationTokenSource(Limit);
         async Task Serve()
@@ -111,17 +260,23 @@ public class SubscriptionScaleTests
                     [1, 4, 0, 0, 0, 0, 0, 0xa8, 0xf4, 1], data);
             }
         }
-        await Task.WhenAll(Serve(), Exercise(connection, [new McArray<short> { Addr = "D0" }], 3));
+        await Task.WhenAll(Serve(), grouped
+            ? ExerciseItems(connection, i => new McItem<short> { Addr = $"D{i}" }, 3)
+            : Exercise(connection, [new McArray<short> { Addr = "D0" }], 3));
     }
 
-    [TestMethod]
-    public async Task ModbusRtuDeliversChangesAndAccountsForSerialBytes()
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ModbusRtuDeliversChangesAndAccountsForSerialBytes(bool grouped)
     {
         using var wire = new RtuStream();
         using var master = new ModbusFactory().CreateRtuMaster(wire);
         master.Transport.Retries = 0;
-        var connection = new MemoryRtu { SlaveId = "1", Master = master };
-        await Exercise(connection, [new ModbusArray<short> { Addr = "0" }], 3);
+        var connection = new MemoryRtu { SlaveId = "1", Master = master, AutoGroupPolling = grouped };
+        if (grouped)
+            await ExerciseItems(connection, i => new ModbusItem<short> { Addr = i.ToString() }, 3);
+        else await Exercise(connection, [new ModbusArray<short> { Addr = "0" }], 3);
         Assert.AreEqual(3 * 5 * (8 + 205), wire.TotalBytes);
     }
 
@@ -182,11 +337,15 @@ public class SubscriptionScaleTests
         Assert.IsTrue(changes.All(count => count == (subscribe ? rounds : 0)));
         var cache = nodes.SelectMany(node => node.DataItems).Select(p => p.Data).ToArray();
         CollectionAssert.AreEqual(Enumerable.Range(0, Points).Select(i => Value(i, rounds - 1)).ToArray(), cache);
-        if (!measure) return;
+        if (measure) PrintIntervals(times, changes.Sum(), begin);
+    }
+
+    private static void PrintIntervals(List<long>[] times, int callbacks, long begin)
+    {
         double elapsed = Stopwatch.GetElapsedTime(begin, times.Max(t => t[^1])).TotalMilliseconds;
         var intervals = times.SelectMany(t => t.Zip(t.Skip(1), (a, b) => Stopwatch.GetElapsedTime(a, b).TotalMilliseconds)).ToArray();
         Console.WriteLine(FormattableString.Invariant(
-            $"groups={nodes.Length} callbacks={changes.Sum()} elapsedMs={elapsed:F2} periodMs={S7BaselineTests.Quantiles(intervals)} maxMs={intervals.Max():F2} <=250ms={intervals.Count(t => t <= 250) * 100.0 / intervals.Length:F1}%"));
+            $"groups={times.Length} callbacks={callbacks} elapsedMs={elapsed:F2} periodMs={S7BaselineTests.Quantiles(intervals)} maxMs={intervals.Max():F2} <=250ms={intervals.Count(t => t <= 250) * 100.0 / intervals.Length:F1}%"));
     }
 
     // NModbus TCP 主站、从站均使用现有 SDK。只响应保持寄存器读取。

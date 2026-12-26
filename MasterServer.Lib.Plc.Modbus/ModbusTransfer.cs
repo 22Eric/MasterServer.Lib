@@ -1,4 +1,5 @@
 using MasterServer.Lib.Plc.Modbus.Api;
+using MasterServer.Lib.Plc.Modbus.DataConvert;
 using NModbus;
 using System;
 using System.IO;
@@ -8,6 +9,44 @@ namespace MasterServer.Lib.Plc.Modbus
     // TCP 与 RTU 共用。校验完整区间后才允许连接，不能等到第二个分块才发现越界。
     internal static class ModbusTransfer
     {
+        private const int RegistersPerRead = 100;
+        private const int CoilsPerRead = 2000;
+
+        internal static PollRange CreateRange<T>(BaseModbusConnectInfo conn, string address, int count)
+        {
+            if (!conn.AutoGroupPolling || !byte.TryParse(conn.SlaveId, out byte slave)) return null;
+
+            // 自定义转换器和不定长字符串保留单独的读取契约。
+            var type = typeof(T);
+            if (type != typeof(bool) && type != typeof(short) && type != typeof(ushort) &&
+                type != typeof(int) && type != typeof(float) && type != typeof(double)) return null;
+            var converter = DataConvertFactory.Instance.GetDataConverter(type);
+            ushort width = converter.GetLength();
+            if (!TryRange(address, count, width, out ushort start)) return null;
+            int limit = type == typeof(bool) ? CoilsPerRead : RegistersPerRead / width;
+            if (count > limit) return null;
+            return new PollRange(conn, (type, slave, conn.Endian), start, width, count, limit,
+                length => conn.Session.Execute(() => ReadValues<T>(conn, slave, start, length, width, converter)));
+        }
+
+        internal static T[] ReadValues<T>(BaseModbusConnectInfo conn, byte slave, ushort start, int length,
+            ushort width, IDataConverter converter)
+        {
+            var master = Connect(conn);
+            if (typeof(T) == typeof(bool))
+                return (T[])(object)Read<bool>(slave, start, length, CoilsPerRead, master.ReadCoils);
+
+            var words = Read<ushort>(slave, start, length * width, RegistersPerRead, master.ReadHoldingRegisters);
+            var values = new T[length];
+            var buffer = new ushort[width];
+            for (int i = 0; i < length; i++)
+            {
+                Array.Copy(words, i * width, buffer, 0, width);
+                values[i] = (T)converter.GetValue(buffer, width, conn.Endian);
+            }
+            return values;
+        }
+
         internal static void ValidateRange<T>(PlcValidation checks, string path, string address, int count, ushort length)
         {
             var converter = DataConvert.DataConvertFactory.Instance.GetDataConverter(typeof(T));

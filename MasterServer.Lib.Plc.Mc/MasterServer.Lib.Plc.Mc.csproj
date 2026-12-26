@@ -4,12 +4,12 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <VersionPrefix>2.3.0</VersionPrefix>
+    <VersionPrefix>2.4.0</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.Mc</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 McpX 的三菱 PLC MC 协议驱动，支持单点和连续地址数组读写。</Description>
-    <PackageReleaseNotes>支持 PLC 2.3.0 的 PlcConfig 加载、Validate 和 ReadResult。校验 MC 帧、地址格式、读取类型与长度。随包附带中文 XML 智能提示。</PackageReleaseNotes>
+    <PackageReleaseNotes>TCP 二进制帧支持 AutoGroupPolling，合并同周期的连续 D 字或 M 位。其余地址仍沿用原读取路径。</PackageReleaseNotes>
 
     <DeterministicSourcePaths>true</DeterministicSourcePaths>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>

@@ -21,3 +21,5 @@
 | Utils | [BCrypt.Net-Next 4.2.1](https://www.nuget.org/packages/BCrypt.Net-Next/4.2.1) | Chris McKee、Ryan D. Emerl、Damien Miller | MIT |
 
 若将第三方 DLL 或源码一起交付，请按实际还原版本核对直接与传递依赖的许可及所需声明。测试工具和最终应用自行引入的组件不在本表范围内。
+
+PLC 2.4.0 候选的分组采集沿用表中的协议 SDK 和 System.Reactive。调度设计参考 [ThingsGateway 的读取周期安排](https://github.com/ThingsGateway/ThingsGateway/blob/b9c92a5ca22913a074e5d3f01adec88c7fd7389a/src/ThingsGateway.Gateway.Application/Driver/Collect/CollectBase.cs#L234-L250)，实现由本项目独立编写，未引入该项目的源码或依赖。

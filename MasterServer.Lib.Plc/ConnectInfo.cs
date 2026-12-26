@@ -9,6 +9,7 @@ namespace MasterServer.Lib.Plc
     public abstract class ConnectInfo
     {
         internal ConnectionSession Session { get; } = new ConnectionSession();
+        internal Dictionary<TimeSpan, PollingGroup> Groups { get; } = new Dictionary<TimeSpan, PollingGroup>();
 
         /// <summary>等在途读写完成后关闭会话并重置重试等待，下次访问时重新连接。</summary>
         public void Disconnect() => Session.Disconnect();
@@ -32,6 +33,13 @@ namespace MasterServer.Lib.Plc
         /// <summary>连接失败后的重试等待秒数，默认一秒。零表示不等待。</summary>
         [XmlElement]
         public double ReConnectSeconds { get; set; } = 1;
+
+        /// <summary>
+        /// 启用内置驱动的自动分组轮询，默认关闭。相同周期的兼容连续点位和数组可共享读取。
+        /// 共享段读取失败时该段均报告失败。修改地址、连接或此选项前应先停止轮询，再重新启动。
+        /// </summary>
+        [XmlElement, System.ComponentModel.DefaultValue(false)]
+        public bool AutoGroupPolling { get; set; }
 
         /// <summary>检查当前会话状态，不发起业务读取。</summary>
         /// <returns>会话报告已连接时返回 true，实际通信以读取结果为准。</returns>

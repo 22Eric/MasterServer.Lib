@@ -51,6 +51,9 @@ namespace MasterServer.Lib.Plc.S7Net
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(S7ConnectInfo);
 
+        internal override PollRange CreatePollRange() => GetType() == typeof(S7Item<T>)
+            ? S7TypeHelper.CreateRange<T>((S7ConnectInfo)ResolveConnection(), DataType, DB, Addr, 1, BitAdr) : null;
+
         private bool ValidAddress(out int start)
         {
             int count = typeof(T) == typeof(string) ? Length : 1;

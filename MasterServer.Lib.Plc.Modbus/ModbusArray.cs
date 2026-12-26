@@ -16,6 +16,9 @@ namespace MasterServer.Lib.Plc.Modbus
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(BaseModbusConnectInfo);
 
+        internal override PollRange CreatePollRange() => GetType() == typeof(ModbusArray<T>)
+            ? ModbusTransfer.CreateRange<T>((BaseModbusConnectInfo)ResolveConnection(), Addr, DataItems?.Count ?? 0) : null;
+
         /// <summary>【兼容】同步读取数组，通信失败时会抛出异常。推荐使用 <see cref="ArrayNode{T}.ReadResult(ConnectInfo)"/> 区分成功与失败。</summary>
         /// <param name="connection">显式指定的匹配协议的设备连接。</param>
         /// <returns>读取值，请勿仅凭返回值判断通信状态。</returns>
@@ -30,22 +33,8 @@ namespace MasterServer.Lib.Plc.Modbus
                 throw new ArgumentOutOfRangeException(nameof(Addr), "Modbus 数组读取范围无效。");
 
             byte slave = byte.Parse(conn.SlaveId);
-            return conn.Session.Execute(() =>
-            {
-                var master = ModbusTransfer.Connect(conn);
-                if (typeof(T) == typeof(bool))
-                    return CacheRead((T[])(object)ModbusTransfer.Read<bool>(slave, start, length, 2000, master.ReadCoils));
-
-                var words = ModbusTransfer.Read<ushort>(slave, start, length * width, 100, master.ReadHoldingRegisters);
-                var values = new T[length];
-                var buffer = new ushort[width];
-                for (int i = 0; i < length; i++)
-                {
-                    Array.Copy(words, i * width, buffer, 0, width);
-                    values[i] = (T)converter.GetValue(buffer, width, conn.Endian);
-                }
-                return CacheRead(values);
-            });
+            return conn.Session.Execute(() => CacheRead(
+                ModbusTransfer.ReadValues<T>(conn, slave, start, length, width, converter)));
         }
 
         /// <summary>将从起始位置开始的连续数据写入设备。绑定或通信错误可能抛出异常。</summary>

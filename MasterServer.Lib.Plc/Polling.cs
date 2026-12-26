@@ -53,7 +53,8 @@ namespace MasterServer.Lib.Plc
         public IObservable<PollingSample<T>> Samples => _samples.AsObservable();
         public bool IsRunning { get { lock (_gate) return _current != null; } }
 
-        public void Start(TimeSpan interval, Func<Task<T>> read, Action<T> publish, Action<Exception> report)
+        public void Start(TimeSpan interval, Func<Task<T>> read, Action<T> publish, Action<Exception> report,
+            Func<PollRange> createRange, Func<Array, int, int, T> slice)
         {
             if (interval.TotalMilliseconds < 1 || interval.TotalMilliseconds > int.MaxValue)
                 throw new ArgumentOutOfRangeException(nameof(interval));
@@ -63,57 +64,48 @@ namespace MasterServer.Lib.Plc
                 if (_disposed) throw new ObjectDisposedException(nameof(Polling<T>));
                 _current?.Cancel();
                 var source = _current = new CancellationTokenSource();
-                var previous = _tail;
-                _tail = Task.Run(async () =>
-                {
-                    // A user-provided error callback may have faulted the previous cycle.
-                    try { await previous.ConfigureAwait(false); }
-                    catch (Exception ex) { System.Diagnostics.Trace.TraceError(ex.ToString()); }
-                    await RunAsync(source, interval, read, publish, report).ConfigureAwait(false);
-                });
+                _tail = RunAsync(_tail, source, interval, read, publish, report, createRange, slice);
             }
         }
 
-        private async Task RunAsync(CancellationTokenSource source, TimeSpan interval,
-            Func<Task<T>> read, Action<T> publish, Action<Exception> report)
+        private async Task RunAsync(Task previous, CancellationTokenSource source, TimeSpan interval,
+            Func<Task<T>> read, Action<T> publish, Action<Exception> report,
+            Func<PollRange> createRange, Func<Array, int, int, T> slice)
         {
             var token = source.Token;
             try
             {
-                while (!token.IsCancellationRequested)
-                {
-                    T value = default(T);
-                    Exception error = null;
-                    long order = CacheOrder.Next();
-                    Reader.Value = this;
-                    try { value = await read().ConfigureAwait(false); }
-                    catch (Exception ex) { error = ex; }
-                    finally { Reader.Value = null; }
+                try { await previous.ConfigureAwait(false); }
+                catch (Exception ex) { System.Diagnostics.Trace.TraceError(ex.ToString()); }
+                if (token.IsCancellationRequested) return;
 
-                    if (token.IsCancellationRequested) break;
-                    try { _quality.OnNext(error == null); }
-                    catch (Exception ex) { report(ex); }
-                    if (token.IsCancellationRequested) break;
-                    try
-                    {
-                        if (_samples.HasObservers)
-                        {
-                            var snapshot = value is Array array ? (T)(object)array.Clone() : value;
-                            _samples.OnNext(new PollingSample<T>(snapshot, error));
-                        }
-                    }
-                    catch (Exception ex) { report(ex); }
-                    if (token.IsCancellationRequested) break;
-                    if (error != null) report(error);
-                    else
-                    {
-                        PublicationOrder = order;
-                        try { publish(value); }
-                        catch (Exception ex) { report(ex); }
-                        finally { PublicationOrder = 0; }
-                    }
-                    await Task.Delay(interval, token).ConfigureAwait(false);
+                PollRange range = null;
+                try { range = createRange(); }
+                catch (InvalidOperationException) { /* 未绑定时沿用逐轮报告错误的读取路径。 */ }
+                if (range != null)
+                {
+                    range.Publish = (values, offset, order, error) =>
+                        Deliver(token, order, error == null ? slice(values, offset, range.Count) : default(T),
+                            error, publish, report);
+                    await PollingGroup.JoinAsync(range, interval, token).ConfigureAwait(false);
+                    return;
                 }
+
+                await Task.Run(async () =>
+                {
+                    while (!token.IsCancellationRequested)
+                    {
+                        T value = default(T);
+                        Exception error = null;
+                        long order = CacheOrder.Next();
+                        Reader.Value = this;
+                        try { value = await read().ConfigureAwait(false); }
+                        catch (Exception ex) { error = ex; }
+                        finally { Reader.Value = null; }
+                        Deliver(token, order, value, error, publish, report);
+                        await Task.Delay(interval, token).ConfigureAwait(false);
+                    }
+                }).ConfigureAwait(false);
             }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { }
             finally
@@ -123,6 +115,33 @@ namespace MasterServer.Lib.Plc
                     if (_current == source) _current = null;
                     source.Dispose();
                 }
+            }
+        }
+
+        private void Deliver(CancellationToken token, long order, T value, Exception error,
+            Action<T> publish, Action<Exception> report)
+        {
+            if (token.IsCancellationRequested) return;
+            try { _quality.OnNext(error == null); }
+            catch (Exception ex) { report(ex); }
+            if (token.IsCancellationRequested) return;
+            try
+            {
+                if (_samples.HasObservers)
+                {
+                    var snapshot = value is Array array ? (T)(object)array.Clone() : value;
+                    _samples.OnNext(new PollingSample<T>(snapshot, error));
+                }
+            }
+            catch (Exception ex) { report(ex); }
+            if (token.IsCancellationRequested) return;
+            if (error != null) report(error);
+            else
+            {
+                PublicationOrder = order;
+                try { publish(value); }
+                catch (Exception ex) { report(ex); }
+                finally { PublicationOrder = 0; }
             }
         }
 
