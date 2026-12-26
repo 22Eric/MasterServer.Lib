@@ -36,7 +36,8 @@ namespace MasterServer.Lib.Plc
 
         /// <summary>
         /// 启用内置驱动的自动分组轮询，默认关闭。相同周期的兼容连续点位和数组可共享读取。
-        /// 共享段读取失败时该段均报告失败。修改地址、连接或此选项前应先停止轮询，再重新启动。
+        /// 多点订阅建议先确认设备可读范围和单次读取上限，再按连接开启。共享段失败时该段均报告失败并保留缓存。
+        /// 每轮读取和同步通知结束后才等待指定间隔。修改地址、连接或此选项前应先停止轮询，再重新启动。
         /// </summary>
         [XmlElement, System.ComponentModel.DefaultValue(false)]
         public bool AutoGroupPolling { get; set; }

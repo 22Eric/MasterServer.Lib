@@ -56,6 +56,7 @@ dotnet run --project samples/PlcConfig -- S7Net
 - [架构与维护计划](ARCHITECTURE.md)记录依赖关系、已知问题与后续验收标准。
 - [S7 采集基线](docs/PLC-04-BASELINE.md)说明如何在本机比较单点、连续数组与 SDK 批读，观察刷新周期和写入等待。
 - [500 点订阅评估](docs/PLC-04-SUBSCRIPTIONS.md)比较 Modbus TCP 的不同轮询组数，并说明 S7、MC、Modbus RTU 的适用范围。
+- [500 点混合采集](docs/PLC-04-FIELD.md)用 Modbus TCP 模拟器比较两种地址分布，测量快、中、慢三档的实际刷新、并发写入和断线恢复。
 - [贡献与验证指南](CONTRIBUTING.md)说明如何运行解决方案、测试源码和隔离的 NuGet 包。手动工作流默认仅验证，正式发布需另选发布模式并指定版本。
 - PLC 核心库与驱动面向 .NET Standard 2.0，基础库中 Utils 面向 .NET Standard 2.1，其余面向 .NET Standard 2.0。
 
