@@ -25,11 +25,11 @@ dotnet run --project samples/PlcConfig -- Mc
 
 ## 使用 NuGet 正式版
 
-默认通过项目引用运行源码。要使用 NuGet 上的 PLC 2.3.0，可在仓库根目录执行以下命令。请确保 NuGet.org 可用且没有配置同名同版本的本地包。
+默认通过项目引用运行源码。要使用 NuGet 上的 PLC 2.4.0，可在仓库根目录执行以下命令。请确保 NuGet.org 可用且没有配置同名同版本的本地包。
 
 ```bash
-dotnet run --project samples/PlcSimulation -p:PlcPackageVersion=2.3.0
-dotnet run --project samples/PlcConfig -p:PlcPackageVersion=2.3.0 -- S7Net
+dotnet run --project samples/PlcSimulation -p:PlcPackageVersion=2.4.0
+dotnet run --project samples/PlcConfig -p:PlcPackageVersion=2.4.0 -- S7Net
 ```
 
 运行 `python -B eng/verify_plc.py` 可用源码和本地打包结果分别运行测试与示例。要同时复核下载的九个正式包，按[维护指南](../CONTRIBUTING.md)添加 `--published-source`。复验 PLC 2.2.1 时请使用[当时的示例](https://github.com/22Eric/MasterServer.Lib/tree/6f268ca1b0ac8d908bf3a078e4b5d1c34cc9da0a/samples)。
