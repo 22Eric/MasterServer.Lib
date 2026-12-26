@@ -36,11 +36,28 @@ namespace MasterServer.Lib.Plc
 
         /// <summary>
         /// 启用内置驱动的自动分组轮询，默认关闭。相同周期的兼容连续点位和数组可共享读取。
+        /// 启用后，同一连接的分段读取和手动读写按入队顺序执行。可用 <see cref="MaxPollingGroupLength"/> 下调合并上限。
         /// 多点订阅建议先确认设备可读范围和单次读取上限，再按连接开启。共享段失败时该段均报告失败并保留缓存。
         /// 每轮读取和同步通知结束后才等待指定间隔。修改地址、连接或此选项前应先停止轮询，再重新启动。
         /// </summary>
         [XmlElement, System.ComponentModel.DefaultValue(false)]
-        public bool AutoGroupPolling { get; set; }
+        public bool AutoGroupPolling
+        {
+            get => Session.QueueOperations;
+            set => Session.QueueOperations = value;
+        }
+
+        /// <summary>
+        /// 本连接自动合并读取的最大长度，零表示沿用驱动上限，设置更大的值不会提高驱动上限。
+        /// Modbus 按保持寄存器或线圈数，S7 按字节数，MC 按字或位数。多字类型按完整元素计算。
+        /// 仅在启用 <see cref="AutoGroupPolling"/> 时生效。单个节点超长时仍独立读取，不会自动拆分数组。
+        /// 修改前请停止轮询，并确认单个数组本身符合设备限制。
+        /// </summary>
+        [XmlElement, System.ComponentModel.DefaultValue(typeof(ushort), "0")]
+        public ushort MaxPollingGroupLength { get; set; }
+
+        internal int GroupLength(int driverLimit) =>
+            MaxPollingGroupLength == 0 ? driverLimit : Math.Min(driverLimit, (int)MaxPollingGroupLength);
 
         /// <summary>检查当前会话状态，不发起业务读取。</summary>
         /// <returns>会话报告已连接时返回 true，实际通信以读取结果为准。</returns>

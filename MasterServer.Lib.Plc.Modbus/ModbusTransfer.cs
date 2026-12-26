@@ -23,7 +23,7 @@ namespace MasterServer.Lib.Plc.Modbus
             var converter = DataConvertFactory.Instance.GetDataConverter(type);
             ushort width = converter.GetLength();
             if (!TryRange(address, count, width, out ushort start)) return null;
-            int limit = type == typeof(bool) ? CoilsPerRead : RegistersPerRead / width;
+            int limit = type == typeof(bool) ? conn.GroupLength(CoilsPerRead) : conn.GroupLength(RegistersPerRead) / width;
             if (count > limit) return null;
             return new PollRange(conn, (type, slave, conn.Endian), start, width, count, limit,
                 length => conn.Session.Execute(() => ReadValues<T>(conn, slave, start, length, width, converter)));

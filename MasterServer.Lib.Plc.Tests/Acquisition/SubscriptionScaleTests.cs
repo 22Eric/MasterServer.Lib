@@ -154,9 +154,11 @@ public class SubscriptionScaleTests
     }
 
     [DataTestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task S7DeliversEveryChangeAcrossPduBoundaries(bool grouped)
+    [DataRow(false, 0, 5)]
+    [DataRow(true, 0, 5)]
+    [DataRow(true, 101, 10)]
+    [DataRow(true, 500, 5)]
+    public async Task S7DeliversEveryChangeAcrossPduBoundaries(bool grouped, int limit, int frames)
     {
         int[] rounds = new int[Points];
         await using var device = new S7Loopback(Enumerable.Range(0, Points).Select(i => 256 + i * 2).ToArray())
@@ -168,10 +170,11 @@ public class SubscriptionScaleTests
             }
         };
         device.Connection.AutoGroupPolling = grouped;
+        device.Connection.MaxPollingGroupLength = (ushort)limit;
         if (grouped)
             await ExerciseItems(device.Connection, i => new S7Item<short> { Addr = (256 + i * 2).ToString() }, 3);
         else await Exercise(device.Connection, [new S7Array<short> { Addr = "256" }], 3);
-        Assert.AreEqual(3 * 5, device.Reads); // 1000 字节，每帧最多 222 字节。
+        Assert.AreEqual(3 * frames, device.Reads); // 101 字节只能容纳 50 个完整 INT。
     }
 
     [TestMethod]
@@ -189,6 +192,9 @@ public class SubscriptionScaleTests
         Assert.AreNotEqual(a.CreatePollRange().Key, other.CreatePollRange().Key);
         await CheckPairAsync(device.Connection, a, b, true, true);
         Assert.AreEqual(1, device.Reads);
+        device.Connection.MaxPollingGroupLength = 1;
+        Assert.AreEqual(1, a.CreatePollRange().Limit);
+        Assert.AreEqual(8, b.CreatePollRange().Limit);
     }
 
     [TestMethod]
@@ -236,28 +242,32 @@ public class SubscriptionScaleTests
     }
 
     [DataTestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task McBinary3EDeliversEveryWordFromOneBatch(bool grouped)
+    [DataRow(false, 0)]
+    [DataRow(true, 0)]
+    [DataRow(true, 128)]
+    public async Task McBinary3EDeliversEveryWordWithinLimit(bool grouped, int limit)
     {
         using var listener = new TcpListener(IPAddress.Loopback, 0);
         listener.Start();
         var connection = new McConnectInfo
         {
             Address = IPAddress.Loopback.ToString(), Port = ((IPEndPoint)listener.LocalEndpoint).Port,
-            AutoGroupPolling = grouped
+            AutoGroupPolling = grouped, MaxPollingGroupLength = (ushort)limit
         };
         using var timeout = new CancellationTokenSource(Limit);
         async Task Serve()
         {
             using var client = await listener.AcceptTcpClientAsync(timeout.Token);
+            int batch = limit == 0 ? Points : limit;
             for (int round = 0; round < 3; round++)
+            for (int start = 0; start < Points; start += batch)
             {
-                var data = new byte[Points * 2];
-                for (int i = 0; i < Points; i++)
-                    BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(i * 2), Value(i, round));
+                int count = Math.Min(batch, Points - start);
+                var data = new byte[count * 2];
+                for (int i = 0; i < count; i++)
+                    BinaryPrimitives.WriteInt16LittleEndian(data.AsSpan(i * 2), Value(start + i, round));
                 await McCompatibilityTests.Exchange(client.GetStream(), timeout.Token, 0x50,
-                    [1, 4, 0, 0, 0, 0, 0, 0xa8, 0xf4, 1], data);
+                    [1, 4, 0, 0, (byte)start, (byte)(start >> 8), 0, 0xa8, (byte)count, (byte)(count >> 8)], data);
             }
         }
         await Task.WhenAll(Serve(), grouped
@@ -266,18 +276,21 @@ public class SubscriptionScaleTests
     }
 
     [DataTestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task ModbusRtuDeliversChangesAndAccountsForSerialBytes(bool grouped)
+    [DataRow(false, 0, 5)]
+    [DataRow(true, 0, 5)]
+    [DataRow(true, 32, 16)]
+    [DataRow(true, 125, 5)]
+    public async Task ModbusRtuDeliversChangesAndAccountsForSerialBytes(bool grouped, int limit, int frames)
     {
         using var wire = new RtuStream();
         using var master = new ModbusFactory().CreateRtuMaster(wire);
         master.Transport.Retries = 0;
         var connection = new MemoryRtu { SlaveId = "1", Master = master, AutoGroupPolling = grouped };
+        connection.MaxPollingGroupLength = (ushort)limit;
         if (grouped)
             await ExerciseItems(connection, i => new ModbusItem<short> { Addr = i.ToString() }, 3);
         else await Exercise(connection, [new ModbusArray<short> { Addr = "0" }], 3);
-        Assert.AreEqual(3 * 5 * (8 + 205), wire.TotalBytes);
+        Assert.AreEqual(3 * (frames * (8 + 5) + Points * 2), wire.TotalBytes);
     }
 
     private static async Task Exercise(ConnectInfo connection, ArrayNode<short>[] nodes, int rounds,

@@ -12,6 +12,42 @@ public class ConnectionTests
 {
     private static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
 
+    [TestMethod, TestCategory("PlcGroup")]
+    public async Task GroupedConnectionServesQueuedOperationsInOrderEvenAfterFailure()
+    {
+        var connection = Device("fifo");
+        connection.AutoGroupPolling = true;
+        var session = connection.Session;
+        using var release = new ManualResetEventSlim();
+        var order = new List<int>();
+        // 独立线程使先后次序和断言不受线程池扩容速度影响。
+        Task<int> Submit(int id) => Task.Factory.StartNew(() => session.Execute(() =>
+        {
+            order.Add(id);
+            if (id == 1 && !release.Wait(Limit)) throw new TimeoutException();
+            if (id == 2) throw new IOException("模拟写入失败");
+            return session.Execute(() => id);
+        }), CancellationToken.None, TaskCreationOptions.LongRunning, TaskScheduler.Default);
+
+        var first = Submit(1);
+        Task<int> write, next;
+        try
+        {
+            Assert.IsTrue(SpinWait.SpinUntil(() => session.PendingOperations == 1, Limit));
+            write = Submit(2);
+            Assert.IsTrue(SpinWait.SpinUntil(() => session.PendingOperations == 2, Limit));
+            next = Submit(3);
+            Assert.IsTrue(SpinWait.SpinUntil(() => session.PendingOperations == 3, Limit));
+            Assert.AreEqual(42, Device("independent").Session.Execute(() => 42));
+        }
+        finally { release.Set(); }
+        Assert.AreEqual(1, await first.WaitAsync(Limit));
+        await Assert.ThrowsExceptionAsync<IOException>(() => write.WaitAsync(Limit));
+        Assert.AreEqual(3, await next.WaitAsync(Limit));
+        CollectionAssert.AreEqual(new[] { 1, 2, 3 }, order);
+        Assert.AreEqual(0, session.PendingOperations);
+    }
+
     [TestMethod]
     public void SynchronousConnectionDoesNotCaptureCallingContext()
     {

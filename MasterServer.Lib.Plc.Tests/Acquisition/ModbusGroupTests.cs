@@ -107,12 +107,38 @@ public class ModbusGroupTests
         using var legacy = new StringWriter();
         serializer.Serialize(legacy, new ModbusConnectInfo());
         Assert.IsFalse(legacy.ToString().Contains("AutoGroupPolling"));
+        Assert.IsFalse(legacy.ToString().Contains("MaxPollingGroupLength"));
         using var input = new StringReader(legacy.ToString());
         Assert.IsFalse(((ModbusConnectInfo)serializer.Deserialize(input)!).AutoGroupPolling);
         using var enabled = new StringWriter();
-        serializer.Serialize(enabled, new ModbusConnectInfo { AutoGroupPolling = true });
+        serializer.Serialize(enabled, new ModbusConnectInfo { AutoGroupPolling = true, MaxPollingGroupLength = 32 });
         using var reader = new StringReader(enabled.ToString());
-        Assert.IsTrue(((ModbusConnectInfo)serializer.Deserialize(reader)!).AutoGroupPolling);
+        var restored = (ModbusConnectInfo)serializer.Deserialize(reader)!;
+        Assert.IsTrue(restored.AutoGroupPolling);
+        Assert.AreEqual((ushort)32, restored.MaxPollingGroupLength);
+    }
+
+    [TestMethod]
+    public void ConnectionLimitsUseWireUnitsAndOnlyReduceAutomaticGrouping()
+    {
+        device.MaxPollingGroupLength = 5;
+        var line = new ProtocolTests.Config { Connection = [device] };
+        using var coil = new ModbusItem<bool> { Addr = "0", ParentConfig = line };
+        using var real = new ModbusItem<float> { Addr = "0", ParentConfig = line };
+        using var array = new ModbusArray<int>
+        {
+            Addr = "10", ParentConfig = line, DataItems = [new(), new(), new()]
+        };
+        array.InitializeDataItems();
+        Assert.AreEqual(5, coil.CreatePollRange().Limit);
+        Assert.AreEqual(2, real.CreatePollRange().Limit);
+        Assert.IsNull(array.CreatePollRange());
+        var other = new Device { SlaveId = "1", AutoGroupPolling = true, MaxPollingGroupLength = ushort.MaxValue };
+        line.Connection = [other];
+        Assert.AreEqual(2000, coil.CreatePollRange().Limit);
+        Assert.AreEqual(50, real.CreatePollRange().Limit);
+        other.AutoGroupPolling = false;
+        Assert.IsNull(real.CreatePollRange());
     }
 
     [TestMethod]

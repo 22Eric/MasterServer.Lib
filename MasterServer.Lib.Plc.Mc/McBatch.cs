@@ -20,11 +20,12 @@ namespace MasterServer.Lib.Plc.Mc
             else if (type == typeof(double)) width = 4;
             else return null;
             var prefix = type == typeof(bool) ? "M" : "D";
+            int limit = connection.GroupLength(500) / width;
             var text = address.Trim();
             if (!text.StartsWith(prefix, StringComparison.OrdinalIgnoreCase) ||
                 !int.TryParse(text.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out int start) ||
-                count > 500 / width || start > 0x1000000 - count * width) return null;
-            return new PollRange(connection, (type, prefix), start, width, count, 500 / width,
+                count > limit || start > 0x1000000 - count * width) return null;
+            return new PollRange(connection, (type, prefix), start, width, count, limit,
                 length => Read<T>(connection, address, length));
         }
 

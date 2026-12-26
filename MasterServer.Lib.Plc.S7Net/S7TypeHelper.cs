@@ -75,7 +75,7 @@ namespace MasterServer.Lib.Plc.S7Net
                 !IsValidRange<T>(address, db, count, out int start)) return null;
 
             // 保守采用基线协商的 240 字节 PDU。更小的协商上限仍由 S7netplus 分片。
-            const int bytes = 222;
+            int bytes = connection.GroupLength(222);
             var key = (typeof(T), area, db);
             var type = GetVarType<T>();
             if (type == VarType.Bit)

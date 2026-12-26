@@ -79,6 +79,13 @@ internal sealed class ModbusFieldTable : IDisposable
                 Map<T>(tier, checked((ushort)(start + i * width + i / 6 * 2)), Math.Min(6, count - i));
             return;
         }
+        // 限读 16 个寄存器的从站，连续 6 个 Double 必须收到 4 + 2 两帧。
+        if (device.RegisterLimit == 16 && width == 4 && count == 6)
+        {
+            Map<T>(tier, start, 4);
+            Map<T>(tier, checked((ushort)(start + 16)), 2);
+            return;
+        }
         int interval = timed ? new[] { 100, 300, 1000 }[tier] : new[] { 5, 13, 29 }[tier];
         T[] expected = new T[count];
         int round = 0;

@@ -9,12 +9,15 @@ namespace MasterServer.Lib.Plc.Tests.Acquisition;
 public class ModbusFieldTests
 {
     [DataTestMethod]
-    [DataRow(false)]
-    [DataRow(true)]
-    public async Task ShortDeviceLimitCanRejectAnOtherwiseContiguousRead(bool grouped)
+    [DataRow(false, 0)]
+    [DataRow(true, 0)]
+    [DataRow(true, 32)]
+    [DataRow(true, 20)]
+    public async Task ShortDeviceLimitCanRejectAnOtherwiseContiguousRead(bool grouped, int limit)
     {
         await using var device = new ModbusFieldDevice { RegisterLimit = 32 };
         device.Connection.AutoGroupPolling = grouped;
+        device.Connection.MaxPollingGroupLength = (ushort)limit;
         var line = new ProtocolTests.Config { Connection = [device.Connection] };
         ModbusArray<short> Block(ushort address)
         {
@@ -42,7 +45,7 @@ public class ModbusFieldTests
         }
         var samples = await Task.WhenAll(a.Task, b.Task).WaitAsync(TimeSpan.FromSeconds(10));
         await Task.WhenAll(first.StopPollingAsync(), second.StopPollingAsync()).WaitAsync(TimeSpan.FromSeconds(5));
-        if (grouped)
+        if (grouped && limit == 0)
         {
             Assert.AreEqual(1, device.Rejected);
             Assert.AreEqual(0, device.Reads);
@@ -158,7 +161,11 @@ public class ModbusFieldTests
     public Task FragmentedSubscriptionsKeepTheirCacheAndRecoverUnderConcurrentWrites() =>
         ExerciseAsync("PLC_FRAGMENTED_SECONDS", fragmented: true);
 
-    private static async Task ExerciseAsync(string variable, bool fragmented)
+    [TestMethod]
+    public Task LimitedGroupsKeepTheirCacheAndRecoverUnderConcurrentWrites() =>
+        ExerciseAsync("PLC_LIMITED_SECONDS", fragmented: true, limit: 16);
+
+    private static async Task ExerciseAsync(string variable, bool fragmented, ushort limit = 0)
     {
         int seconds = int.Parse(Environment.GetEnvironmentVariable(variable) ?? "0");
         Assert.IsTrue(seconds == 0 || seconds is >= 20 and <= 86400);
@@ -166,19 +173,28 @@ public class ModbusFieldTests
         // 三个同步采集循环、两个写入者和回环从站共享同一测试进程。
         ThreadPool.GetMinThreads(out int workers, out int io);
         if (workers < 8) ThreadPool.SetMinThreads(8, io);
-        try { await RunAsync(seconds, timed, fragmented); }
+        try { await RunAsync(seconds, timed, fragmented, limit); }
         finally { if (workers < 8) ThreadPool.SetMinThreads(workers, io); }
+        if (timed)
+        {
+            // 仅在计时测试结束且主从站都已释放后检查回收情况，不干扰采集与排队测量。
+            using var process = Process.GetCurrentProcess();
+            long heap = GC.GetTotalMemory(true);
+            Console.WriteLine(FormattableString.Invariant($"afterStop handles={process.HandleCount} threads={process.Threads.Count} heapMiB={heap / 1048576.0:F1} privateMiB={process.PrivateMemorySize64 / 1048576.0:F1}"));
+        }
     }
 
-    private static async Task RunAsync(int seconds, bool timed, bool fragmented)
+    private static async Task RunAsync(int seconds, bool timed, bool fragmented, ushort limit)
     {
         await using var device = new ModbusFieldDevice(timed)
         {
+            RegisterLimit = limit == 0 ? (ushort)100 : limit,
             SimulateDelay = timed && Environment.GetEnvironmentVariable("PLC_FIELD_NO_DELAY") != "1"
         };
+        device.Connection.MaxPollingGroupLength = limit;
         using var table = new ModbusFieldTable(device, timed, fragmented);
         Assert.AreEqual(500, table.Points);
-        Assert.AreEqual(fragmented ? 89 : 22, device.SegmentCount);
+        Assert.AreEqual(limit != 0 ? 95 : fragmented ? 89 : 22, device.SegmentCount);
         using var finish = new CancellationTokenSource();
         var writers = new[] { new Writer(0), new Writer(1) };
         using var process = Process.GetCurrentProcess();
@@ -192,7 +208,7 @@ public class ModbusFieldTests
                     text + Environment.NewLine);
         }
 
-        Report($"points={table.Points} segments={device.SegmentCount} seconds={seconds} jitter={device.SimulateDelay}");
+        Report($"points={table.Points} segments={device.SegmentCount} seconds={seconds} jitter={device.SimulateDelay} limit={limit}");
         table.Start();
         var commands = writers.Select(w => Task.Run(() => w.RunAsync(device, timed, finish.Token))).ToArray();
         async Task CheckWritersAsync()
@@ -245,6 +261,8 @@ public class ModbusFieldTests
                 int every = Math.Min(seconds, 150);
                 int next = every / 2;
                 int report = 60;
+                long[] samples = table.Good.ToArray();
+                int[] confirmed = writers.Select(w => w.Confirmed).ToArray();
                 while (Stopwatch.GetElapsedTime(start).TotalSeconds < seconds)
                 {
                     double elapsed = Stopwatch.GetElapsedTime(start).TotalSeconds;
@@ -259,6 +277,16 @@ public class ModbusFieldTests
                     if (elapsed >= report)
                     {
                         Progress();
+                        for (int i = 0; i < samples.Length; i++)
+                        {
+                            Assert.IsTrue(table.Good[i] > samples[i], $"周期 {i} 一分钟内未采到新样本");
+                            samples[i] = table.Good[i];
+                        }
+                        for (int i = 0; i < confirmed.Length; i++)
+                        {
+                            Assert.IsTrue(writers[i].Confirmed > confirmed[i], $"写入任务 {i} 一分钟内没有成功读回");
+                            confirmed[i] = writers[i].Confirmed;
+                        }
                         report += 60;
                     }
                     await Task.Delay(100);
@@ -271,6 +299,7 @@ public class ModbusFieldTests
                 writers[0].Confirmed > before[0] && writers[1].Confirmed > before[1]);
             Progress();
             Assert.IsTrue(outages > 0);
+            if (timed && seconds % 150 == 0) Assert.AreEqual(seconds / 150, outages);
             table.Drain(outages);
             await UntilAsync(() => table.Stopped == table.Points);
         }
@@ -284,6 +313,8 @@ public class ModbusFieldTests
         await UntilAsync(() => device.Active == 0);
         Assert.IsFalse(device.Connection.IsConnected());
         Assert.AreEqual(0, device.Connection.Groups.Count);
+        Assert.AreEqual(0, device.Connection.Session.PendingOperations);
+        Assert.AreEqual(0, device.Rejected);
         Assert.IsNull(table.Error);
         Assert.AreEqual(outages * table.Points, table.Failed);
         Assert.AreEqual(table.Failed, table.Recovered);
