@@ -49,7 +49,8 @@ public class PollingTests
         Assert.IsFalse(samples[1].IsGood);
         Assert.IsTrue(samples[2].IsGood);
         Assert.AreEqual(42, samples[2].Value);
-        Assert.IsTrue(samples.All(s => s.Timestamp != default));
+        Assert.IsTrue(samples.All(s => s.ReadCompletedAt != default && s.ReadCompletedAt <= s.Timestamp));
+        Assert.IsTrue(samples[2].ReadCompletedAt >= samples[1].ReadCompletedAt);
         CollectionAssert.AreEqual(new[] { 42, 0 }, changes);
     }
 

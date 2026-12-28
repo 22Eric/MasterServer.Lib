@@ -13,7 +13,7 @@ namespace MasterServer.Lib.Plc
         internal readonly object Key;
         internal readonly int Start, Width, Count, Limit;
         internal readonly Func<int, Array> Read;
-        internal Action<Array, int, long, Exception> Publish;
+        internal Action<Array, int, long, Exception, DateTimeOffset> Publish;
         internal bool InFlight;
         internal readonly TaskCompletionSource<bool> Stopped =
             new TaskCompletionSource<bool>(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -56,7 +56,12 @@ namespace MasterServer.Lib.Plc
                 {
                     group = new PollingGroup(groups, interval);
                     groups.Add(interval, group);
-                    _ = group.RunAsync();
+                    // 共享任务不继承首个点位的日志作用域。各成员在发布时恢复自己的上下文。
+                    if (ExecutionContext.IsFlowSuppressed()) _ = group.RunAsync();
+                    else
+                    {
+                        using (ExecutionContext.SuppressFlow()) _ = group.RunAsync();
+                    }
                 }
                 group._members.Add(range);
                 group._plan = null;
@@ -148,6 +153,7 @@ namespace MasterServer.Lib.Plc
                 Exception error = null;
                 try { values = first.Read(count); }
                 catch (Exception ex) { error = ex; }
+                var completed = DateTimeOffset.UtcNow;
 
                 lock (_groups)
                 {
@@ -164,7 +170,7 @@ namespace MasterServer.Lib.Plc
                         if (!_members.Contains(item)) continue;
                         item.InFlight = true;
                     }
-                    try { item.Publish(values, index, order, error); }
+                    try { item.Publish(values, index, order, error, completed); }
                     catch (Exception ex)
                     {
                         // 即使错误处理器自身抛错，也只结束当前点位。

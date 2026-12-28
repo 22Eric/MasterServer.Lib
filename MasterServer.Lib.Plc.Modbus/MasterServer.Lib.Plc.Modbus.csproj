@@ -4,12 +4,12 @@
 		<TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <VersionPrefix>2.4.0</VersionPrefix>
+    <VersionPrefix>2.4.1</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.Modbus</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 NModbus 的 Modbus TCP 驱动，支持线圈和保持寄存器读写。</Description>
-    <PackageReleaseNotes>支持 AutoGroupPolling，按站号、类型和周期合并连续线圈和保持寄存器。保留单点和数组的订阅接口。</PackageReleaseNotes>
+    <PackageReleaseNotes>分组回调按点位隔离执行上下文。Samples 新增 ReadCompletedAt，保留 Timestamp 与分组默认值。</PackageReleaseNotes>
 
     <Deterministic>true</Deterministic>
     <DeterministicSourcePaths>true</DeterministicSourcePaths>

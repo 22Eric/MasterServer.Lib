@@ -1,8 +1,10 @@
 # MasterServer.Lib.Plc.Modbus
 
-**Modbus TCP 客户端 · 2.4.0 · .NET Standard 2.0**
+**Modbus TCP 客户端 · 2.4.1 · .NET Standard 2.0**
 
-## 2.4.0 多点订阅推荐用法
+分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
+
+## 2.4.1 多点订阅推荐用法
 
 多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
 
@@ -12,7 +14,7 @@ connection.AutoGroupPolling = true;
 connection.MaxPollingGroupLength = 32;
 ```
 
-32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。2.4.1 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
 
 ```xml
 <AutoGroupPolling>true</AutoGroupPolling>
@@ -42,10 +44,10 @@ connection.MaxPollingGroupLength = 32;
 ```bash
 dotnet new console -n ModbusDemo -f net8.0
 cd ModbusDemo
-dotnet add package MasterServer.Lib.Plc.Modbus --version 2.4.0
+dotnet add package MasterServer.Lib.Plc.Modbus --version 2.4.1
 ```
 
-NuGet 会一并还原 PLC 核心库和 NModbus 3.0.83。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.0。
+NuGet 会一并还原 PLC 核心库和 NModbus 3.0.83。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.1。
 
 ## 2. 先在本机验证配置
 
@@ -175,7 +177,7 @@ dotnet run -- --watch
 
 按同一连接、站号、数据区、类型和刷新要求划分连续可读段。假设有 500 个相邻的 `short`，每个占一个保持寄存器。100 组各读 5 个需要 100 次请求，5 组各读 100 个只需 5 次。一个 500 项数组也会分成 5 次请求，整次读取期间占用会话，任一段失败时本轮数组读取失败。设备允许的长度更小时请缩小数组。不同站号、线圈与寄存器、不可读间隔要分开。
 
-在上面的示例中，只对 `counts` 调用 `StartPolling`，需要 A 的数值变化时订阅 `counts["A"].DataChanged`。每轮采样和质量用 `counts.Samples`。2.3.0 和关闭自动分组的 2.4.0 会分别读取各个单点或数组。
+在上面的示例中，只对 `counts` 调用 `StartPolling`，需要 A 的数值变化时订阅 `counts["A"].DataChanged`。每轮采样和质量用 `counts.Samples`。2.3.0 和关闭自动分组的 2.4.1 会分别读取各个单点或数组。
 
 ## 5. 写入与排错
 
@@ -188,4 +190,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.4.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.4.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.4.1/ContactOwners)

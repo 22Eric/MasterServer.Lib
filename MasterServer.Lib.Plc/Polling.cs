@@ -10,10 +10,11 @@ namespace MasterServer.Lib.Plc
     /// <typeparam name="T">采样值类型。</typeparam>
     public sealed class PollingSample<T>
     {
-        internal PollingSample(T value, Exception error)
+        internal PollingSample(T value, Exception error, DateTimeOffset completed)
         {
             Value = value;
             Error = error;
+            ReadCompletedAt = completed;
             Timestamp = DateTimeOffset.UtcNow;
         }
 
@@ -23,7 +24,9 @@ namespace MasterServer.Lib.Plc
         public Exception Error { get; }
         /// <summary>本轮读取是否成功，与数值是否发生变化无关。</summary>
         public bool IsGood => Error == null;
-        /// <summary>创建样本时的 UTC 时间。</summary>
+        /// <summary>主机完成本轮读取尝试的 UTC 时间。同一共享段的样本一致。判断最近成功读取时间时仅使用 IsGood 为 true 的样本。</summary>
+        public DateTimeOffset ReadCompletedAt { get; }
+        /// <summary>创建本样本时的 UTC 时间，可能因前序同步回调晚于 ReadCompletedAt。</summary>
         public DateTimeOffset Timestamp { get; }
     }
 
@@ -84,9 +87,15 @@ namespace MasterServer.Lib.Plc
                 catch (InvalidOperationException) { /* 未绑定时沿用逐轮报告错误的读取路径。 */ }
                 if (range != null)
                 {
-                    range.Publish = (values, offset, order, error) =>
-                        Deliver(token, order, error == null ? slice(values, offset, range.Count) : default(T),
-                            error, publish, report);
+                    var context = ExecutionContext.Capture();
+                    range.Publish = (values, offset, order, error, completed) =>
+                    {
+                        // 禁止流动时使用共享任务的空上下文。每轮独立运行，回调修改不会传给其他成员。
+                        var current = context?.CreateCopy() ?? ExecutionContext.Capture();
+                        ExecutionContext.Run(current, _ =>
+                            Deliver(token, order, error == null ? slice(values, offset, range.Count) : default(T),
+                                error, completed, publish, report), null);
+                    };
                     await PollingGroup.JoinAsync(range, interval, token).ConfigureAwait(false);
                     return;
                 }
@@ -102,7 +111,7 @@ namespace MasterServer.Lib.Plc
                         try { value = await read().ConfigureAwait(false); }
                         catch (Exception ex) { error = ex; }
                         finally { Reader.Value = null; }
-                        Deliver(token, order, value, error, publish, report);
+                        Deliver(token, order, value, error, DateTimeOffset.UtcNow, publish, report);
                         await Task.Delay(interval, token).ConfigureAwait(false);
                     }
                 }).ConfigureAwait(false);
@@ -119,7 +128,7 @@ namespace MasterServer.Lib.Plc
         }
 
         private void Deliver(CancellationToken token, long order, T value, Exception error,
-            Action<T> publish, Action<Exception> report)
+            DateTimeOffset completed, Action<T> publish, Action<Exception> report)
         {
             if (token.IsCancellationRequested) return;
             try { _quality.OnNext(error == null); }
@@ -130,7 +139,7 @@ namespace MasterServer.Lib.Plc
                 if (_samples.HasObservers)
                 {
                     var snapshot = value is Array array ? (T)(object)array.Clone() : value;
-                    _samples.OnNext(new PollingSample<T>(snapshot, error));
+                    _samples.OnNext(new PollingSample<T>(snapshot, error, completed));
                 }
             }
             catch (Exception ex) { report(ex); }

@@ -1,5 +1,6 @@
 using MasterServer.Lib.Logging;
 using McpXLib;
+using McpXLib.Enums;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Linq;
@@ -41,8 +42,6 @@ namespace MasterServer.Lib.Plc.Mc
         /// <returns>本次成功读取的值。</returns>
         protected override T[] ReadChecked(ConnectInfo connection)
         {
-            if (Length == 0 || Length > ushort.MaxValue)
-                throw new ArgumentOutOfRangeException(nameof(Length));
             return CacheRead(McBatch.Read<T>(connection, Addr, Length));
         }
 
@@ -55,7 +54,8 @@ namespace MasterServer.Lib.Plc.Mc
             if (!CanWrite(data) || data.Length > ushort.MaxValue) return false;
             try
             {
-                return McConnector.Instance.Execute(connection, client => WriteArrayToClient(client, data));
+                var address = McAddressParser.ParseRange<T>(Addr, Length);
+                return McConnector.Instance.Execute(connection, client => WriteArrayToClient(client, address, data));
             }
             catch (Exception ex)
             {
@@ -65,10 +65,9 @@ namespace MasterServer.Lib.Plc.Mc
         }
 
         // 向客户端写入数组数据
-        private bool WriteArrayToClient(McpX client, T[] data)
+        private static bool WriteArrayToClient(McpX client, (Prefix Prefix, string Address) address, T[] data)
         {
             var type = typeof(T);
-            var address = McAddressParser.Parse(Addr);
 
             if (type == typeof(bool))
             {

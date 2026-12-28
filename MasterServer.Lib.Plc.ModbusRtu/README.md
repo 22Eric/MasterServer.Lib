@@ -1,8 +1,10 @@
 # MasterServer.Lib.Plc.ModbusRtu
 
-**Modbus RTU 串口主站 · 2.4.0 · .NET Standard 2.0**
+**Modbus RTU 串口主站 · 2.4.1 · .NET Standard 2.0**
 
-## 2.4.0 多点订阅推荐用法
+分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
+
+## 2.4.1 多点订阅推荐用法
 
 多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
 
@@ -12,7 +14,7 @@ connection.AutoGroupPolling = true;
 connection.MaxPollingGroupLength = 32;
 ```
 
-32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。2.4.1 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
 
 ```xml
 <AutoGroupPolling>true</AutoGroupPolling>
@@ -42,10 +44,10 @@ connection.MaxPollingGroupLength = 32;
 ```bash
 dotnet new console -n ModbusRtuDemo -f net8.0
 cd ModbusRtuDemo
-dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.4.0
+dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.4.1
 ```
 
-NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.0。
+NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.1。
 
 ## 2. 先在本机验证配置
 
@@ -192,4 +194,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.1/ContactOwners)
