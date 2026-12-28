@@ -1,8 +1,10 @@
 # MasterServer.Lib.Plc.Mc
 
-**三菱 MC 协议客户端 · 2.4.0 · .NET Standard 2.0**
+**三菱 MC 协议客户端 · 2.4.1 · .NET Standard 2.0**
 
-## 2.4.0 多点订阅推荐用法
+分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
+
+## 2.4.1 多点订阅推荐用法
 
 多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
 
@@ -12,7 +14,7 @@ connection.AutoGroupPolling = true;
 connection.MaxPollingGroupLength = 32;
 ```
 
-32 表示每段最多 32 个 D 字或 32 个 M 位。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+32 表示每段最多 32 个 D 字或 32 个 M 位。请按设备上限调整。2.4.1 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
 
 ```xml
 <AutoGroupPolling>true</AutoGroupPolling>
@@ -42,12 +44,12 @@ TCP 二进制帧下，同一连接、相同类型和周期的连续 D 区数值�
 ```bash
 dotnet new console -n McDemo -f net8.0
 cd McDemo
-dotnet add package MasterServer.Lib.Plc.Mc --version 2.4.0
+dotnet add package MasterServer.Lib.Plc.Mc --version 2.4.1
 ```
 
-本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.0。
+本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.1。
 
-### 从 2.2.0 升级到 2.4.0
+### 从 2.2.0 升级到 2.4.1
 
 本版依赖 [McpX 0.13.0](https://www.nuget.org/packages/McpX/0.13.0)。原有 XML、点位、数组和轮询调用不变。正常读写会自动建立连接。如果只想提前建立会话或查看规范化的帧名称，可以在下方示例的 `--read` 分支中、第一次读取前加入以下代码。2.2.0 尚无这两个方法。
 
@@ -173,7 +175,8 @@ public sealed class Line : BasePlcConfig
 - `Addr` 写软元件前缀和编号，例如 `new McItem<bool> { Addr = "M100" }`、`new McItem<float> { Addr = "D220" }`。前缀须在 McpX 支持的范围内。
 - 单点和数组可选 `bool`、`short`、`ushort`、`int`、`uint`、`float`、`double`。D 区的 `short` 和 `ushort` 各用 1 字，`int`、`uint`、`float` 各用 2 字，`double` 用 4 字。D220 上的一个 float 会占用 D220 和 D221。
 - 同一软元件区内连续、同类型的值可按相同刷新要求组成数组。只启动数组轮询，子项可分别订阅 `DataChanged`，本轮质量看数组的 `Samples`。批量点数请按目标机型、帧格式和访问单位核对。
-- 字符串用 `new McItem<string> { Addr = "D230", Length = 8 }`。`Length` 按字计，此处是 16 字节。按 Shift_JIS 编码后的长度预留空间。
+- 字符串用 `new McItem<string> { Addr = "D230", Length = 8 }`。`Length` 按字计，此处是 16 字节。按 Shift_JIS 编码，允许恰好填满。短串和空串用零补齐整个配置区，请确保已为该点独占预留全部字。超长、无法编码或含空字符的输入返回 `false`，不发送请求、不更新缓存。
+- 2.4.1 在校验及读写前检查 D、M 的完整范围，起止编号须在 0 至 16777215 内。数组即使只写前几个元素，也要保证整个配置合法。越界时 `ReadResult` 报告 `Configuration`，轮询报告失败并保留缓存，写入返回 `false`。机型和帧格式可能另有限制。
 
 确认使用已授权的测试设备和可读地址，修改当前生效的代码或 XML。以下两条命令分别执行一次读取和约 10 秒的速度轮询。
 
@@ -197,4 +200,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.1/ContactOwners)

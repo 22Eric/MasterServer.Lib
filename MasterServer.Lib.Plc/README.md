@@ -1,10 +1,12 @@
 # MasterServer.Lib.Plc
 
-**PLC 点位、连接与轮询 · 2.4.0 · .NET Standard 2.0**
+**PLC 点位、连接与轮询 · 2.4.1 · .NET Standard 2.0**
 
 本包提供各协议共用的配置、单点、数组、采样和连接生命周期。下方示例在内存中模拟一次通信故障，无需设备。连接真实设备时直接安装对应驱动，NuGet 会自动带入本包。
 
-## 2.4.0 多点订阅推荐用法
+分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
+
+## 2.4.1 多点订阅推荐用法
 
 多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
 
@@ -14,7 +16,7 @@ connection.AutoGroupPolling = true;
 connection.MaxPollingGroupLength = 32;
 ```
 
-长度单位见下文。请按设备上限调整。2.4.0 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+长度单位见下文。请按设备上限调整。2.4.1 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
 
 ```xml
 <AutoGroupPolling>true</AutoGroupPolling>
@@ -33,7 +35,7 @@ connection.MaxPollingGroupLength = 32;
 
 ## 配置与读写
 
-支持 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.4.0。
+支持 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.4.1。
 
 ### 在编辑器里选择 API
 
@@ -108,12 +110,12 @@ catch (PlcConfigException ex)
 ```bash
 dotnet new console -n PlcDemo -f net8.0
 cd PlcDemo
-dotnet add package MasterServer.Lib.Plc --version 2.4.0
+dotnet add package MasterServer.Lib.Plc --version 2.4.1
 ```
 
 ## 连设备时选哪个包
 
-在项目目录中按下表选择协议包，版本统一使用 `2.4.0`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
+在项目目录中按下表选择协议包，版本统一使用 `2.4.1`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
 
 | 设备 | NuGet 包 | 连接类型 | XML 模块名 |
 | --- | --- | --- | --- |
@@ -151,7 +153,7 @@ try
             Console.WriteLine($"{sample.Error.Message}，缓存仍为 {count.Data}");
             return;
         }
-        Console.WriteLine($"{sample.Timestamp:O} 采样值 {sample.Value}");
+        Console.WriteLine($"{sample.ReadCompletedAt:O} 采样值 {sample.Value}");
         recovered.TrySetResult(true);
     });
     count.StartPolling(TimeSpan.FromMilliseconds(200));
@@ -204,7 +206,7 @@ public sealed class Counter : DataItem<int>
 
 ## 选择轮询事件并关闭连接
 
-- `Samples` 在每轮发布结果，`Timestamp` 为 UTC 时间。先看 `IsGood`，成功时直接用 `Value`，失败时看 `Error`。通知先于本轮缓存提交，回调内的 `Data` 可能还是前一轮的值。
+- `Samples` 在每轮发布结果。两个时间均为主机 UTC 时间，不能当作设备时钟。用最近一次成功样本的 `ReadCompletedAt` 判断新鲜度。失败时该字段记录失败尝试的结束时间，不能刷新成功记录。即使值相同，恢复成功也会产生新样本。先看 `IsGood`，成功时直接用 `Value`，失败时看 `Error`。通知先于本轮缓存提交，回调内的 `Data` 可能还是前一轮的值。
 - `PollingQualityChanged` 在首次收到结果和好坏状态切换时通知。`DataChanged` 仅在轮询发现有效值变化时通知，初值与默认值相同可能没有事件。直接读取不会触发这些轮询事件。
 - 数组的 `DataChanged` 提供 `NewArray` 完整快照和 `ChangedIndexes`、`OldValues`、`ChangedValues`。按相同位置配对这三个变更列表。
 - 每个点位的轮询串行执行，一轮完成后再等待指定间隔。订阅回调应尽快返回。需在回调中停止时调用 `StopPolling()`，不要同步等待当前回调结束。
@@ -214,7 +216,7 @@ public sealed class Counter : DataItem<int>
 - 在回调外用 `await point.StopPollingAsync()` 等待在途采集结束。关闭配置时用 `await line.StopAsync()` 等待各节点停止并断开连接。释放订阅与节点，独立使用的连接由调用方执行 `connection.Disconnect()`。
 - `TimeOut` 单位为毫秒，默认 5000。`ReConnectSeconds` 单位为秒，默认 1。复用连接实例，失败后由后续操作触发重连。若需要记录故障，可让应用通过 `MasterServer.Lib.Logging.LogProvider` 接入自己的日志工厂。
 
-## 从旧版升级到 2.4.0
+## 从旧版升级到 2.4.1
 
 - 同步升级核心库和已使用的驱动。已有单连接 XML 可以继续省略 `ConnectionId`。多个连接时要逐个指定，例如下面的 XML 片段把 `Count` 绑定到第二台设备。显式传入连接的读写重载仍使用调用方指定的实例。
 
@@ -236,4 +238,4 @@ public sealed class Counter : DataItem<int>
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.0](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.1](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.1/ContactOwners)

@@ -1,5 +1,6 @@
 using MasterServer.Lib.Logging;
 using McpXLib;
+using McpXLib.Enums;
 using Microsoft.Extensions.Logging;
 using System;
 using System.Text;
@@ -41,12 +42,14 @@ namespace MasterServer.Lib.Plc.Mc
         /// <returns>本次成功读取的值。</returns>
         protected override T ReadChecked(ConnectInfo connection)
         {
-            var result = McConnector.Instance.Execute(connection, ReadValueFromClient);
+            var length = Length;
+            var address = McAddressParser.ParseRange<T>(Addr, typeof(T) == typeof(string) ? length : 1);
+            var result = McConnector.Instance.Execute(connection, client => ReadValueFromClient(client, address, length));
             if (result == null) throw new InvalidOperationException("MC 未返回数据");
             return CacheRead(result);
         }
 
-        /// <summary>将指定值写入设备。写入后如需确认，请重新读取。</summary>
+        /// <summary>将指定值写入设备。字符串按 Length 字写满，短串补零，拒绝内嵌空字符。写入后如需确认，请重新读取。</summary>
         /// <param name="connection">显式指定的匹配协议的设备连接。</param>
         /// <param name="value">要写入的值。</param>
         /// <returns>驱动报告写入成功时返回 true。</returns>
@@ -54,10 +57,25 @@ namespace MasterServer.Lib.Plc.Mc
         {
             try
             {
-                if (typeof(T) == typeof(string) && !FitsString(value as string, Length))
-                    return false;
-
-                var result = McConnector.Instance.Execute(connection, client => WriteValueToClient(client, value));
+                var length = Length;
+                var address = McAddressParser.ParseRange<T>(Addr, typeof(T) == typeof(string) ? length : 1);
+                bool result;
+                if (typeof(T) == typeof(string))
+                {
+                    var text = value as string;
+                    if (!FitsString(text, length)) return false;
+                    // WriteString 会在满容量时追加零字。固定字数写入并清空旧字符串尾部。
+                    var bytes = StringEncoding.GetBytes(text);
+                    var words = new ushort[length];
+                    for (int i = 0; i < bytes.Length; i++)
+                        words[i / 2] |= (ushort)(bytes[i] << (8 * (i % 2)));
+                    result = McConnector.Instance.Execute(connection, client =>
+                    {
+                        client.BatchWriteUInt16(address.Prefix, address.Address, words);
+                        return true;
+                    });
+                }
+                else result = McConnector.Instance.Execute(connection, client => WriteValueToClient(client, address, value));
                 if (result) Data = value;
                 return result;
             }
@@ -68,21 +86,20 @@ namespace MasterServer.Lib.Plc.Mc
             }
         }
 
-        // McpX 的 ReadString 长度按设备点数（字）计算，WriteString 使用 Shift_JIS。
+        private static readonly Encoding StringEncoding = CodePagesEncodingProvider.Instance.GetEncoding(932,
+            EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
+
         internal static bool FitsString(string value, ushort words)
         {
-            if (value == null || words == 0) return false;
-            var encoding = CodePagesEncodingProvider.Instance.GetEncoding(932,
-                EncoderFallback.ExceptionFallback, DecoderFallback.ExceptionFallback);
-            try { return encoding.GetByteCount(value) <= words * 2; }
+            if (value == null || words == 0 || value.IndexOf('\0') >= 0) return false;
+            try { return StringEncoding.GetByteCount(value) <= words * 2; }
             catch (EncoderFallbackException) { return false; }
         }
 
         // 从客户端读取数据
-        private T ReadValueFromClient(McpX client)
+        private static T ReadValueFromClient(McpX client, (Prefix Prefix, string Address) address, ushort length)
         {
             var type = typeof(T);
-            var address = McAddressParser.Parse(Addr);
 
             if (type == typeof(bool))
             {
@@ -114,18 +131,16 @@ namespace MasterServer.Lib.Plc.Mc
             }
             else if (type == typeof(string))
             {
-               
-                return (T)(object)client.ReadString(address.Prefix, address.Address, Length);
+                return (T)(object)client.ReadString(address.Prefix, address.Address, length);
             }
 
             throw new NotSupportedException($"McpX 不支持读取类型 {type.FullName}");
         }
 
         // 向客户端写入数据
-        private bool WriteValueToClient(McpX client, T value)
+        private static bool WriteValueToClient(McpX client, (Prefix Prefix, string Address) address, T value)
         {
             var type = typeof(T);
-            var address = McAddressParser.Parse(Addr);
 
             if (type == typeof(bool))
             {
@@ -160,11 +175,6 @@ namespace MasterServer.Lib.Plc.Mc
             else if (type == typeof(double))
             {
                 client.WriteDouble(address.Prefix, address.Address, (double)(object)value);
-                return true;
-            }
-            else if (type == typeof(string))
-            {
-                client.WriteString(address.Prefix, address.Address, (string)(object)value);
                 return true;
             }
 

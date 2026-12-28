@@ -1,4 +1,5 @@
 using McpXLib;
+using McpXLib.Enums;
 using System;
 using System.Globalization;
 using System.Linq;
@@ -14,11 +15,8 @@ namespace MasterServer.Lib.Plc.Mc
 
             // 仅合并已确认十进制步长的 D 字和 M 位。其余地址由 SDK 按旧路径解释。
             var type = typeof(T);
-            int width;
-            if (type == typeof(short) || type == typeof(ushort) || type == typeof(bool)) width = 1;
-            else if (type == typeof(int) || type == typeof(uint) || type == typeof(float)) width = 2;
-            else if (type == typeof(double)) width = 4;
-            else return null;
+            int width = McAddressParser.Width<T>();
+            if (width == 0 || type == typeof(string)) return null;
             var prefix = type == typeof(bool) ? "M" : "D";
             int limit = connection.GroupLength(500) / width;
             var text = address.Trim();
@@ -31,18 +29,18 @@ namespace MasterServer.Lib.Plc.Mc
 
         internal static T[] Read<T>(ConnectInfo connection, string address, int length)
         {
+            var device = McAddressParser.ParseRange<T>(address, length);
             var result = McConnector.Instance.Execute(connection,
-                client => ReadArrayFromClient<T>(client, address, checked((ushort)length)));
+                client => ReadArrayFromClient<T>(client, device, checked((ushort)length)));
             if (result == null || result.Length != length)
                 throw new InvalidOperationException("MC 数组返回长度与配置不符。");
             return result;
         }
 
         // 从客户端读取数组数据
-        private static T[] ReadArrayFromClient<T>(McpX client, string addr, ushort length)
+        private static T[] ReadArrayFromClient<T>(McpX client, (Prefix Prefix, string Address) address, ushort length)
         {
             var type = typeof(T);
-            var address = McAddressParser.Parse(addr);
 
             if (type == typeof(bool))
             {
