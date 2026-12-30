@@ -20,6 +20,8 @@ public class S7FaultTests
         Assert.IsTrue(point.TryRead(device.Connection, out short confirmed));
         Assert.AreEqual((short)23, confirmed);
         Assert.AreEqual(confirmed, point.Data);
+        Assert.AreEqual(PlcWriteReadback.None, point.GetState().WriteReadback);
+        Assert.IsNull(point.GetState().LastWriteAt);
         Assert.AreEqual(1, device.Writes);
         Assert.AreEqual(1, device.Confirmations);
     }
@@ -117,6 +119,8 @@ public class S7FaultTests
                 Assert.IsTrue(t > 0, "设备 B 出现坏质量或值错误。");
                 if (t >= down) times.Add(t);
             }
+            await samples.Reader.ReadAsync(token);
+            Assert.IsTrue(a.GetStates().All(s => s.LastPollSucceeded == false && s.LastReadAt.HasValue));
             long online = Stopwatch.GetTimestamp();
             first.Offline = false;
             PollingSample<short[]> next;
@@ -126,6 +130,7 @@ public class S7FaultTests
 
             first.BeforeReply = () => { entered.TrySetResult(); return release.Task; };
             await entered.Task.WaitAsync(token);
+            Assert.IsTrue(a.GetStates().All(s => s.LastPollSucceeded == true && s.LastReadAt >= next.ReadCompletedAt));
             while (samples.Reader.TryRead(out _)) { }
             a.DataItems[0].Data = 77;
             long stopping = Stopwatch.GetTimestamp();

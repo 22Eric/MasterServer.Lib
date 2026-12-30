@@ -10,6 +10,8 @@
     <Endian>0</Endian>
     <TimeOut>5000</TimeOut>
     <ReConnectSeconds>2</ReConnectSeconds>
+    <AutoGroupPolling>true</AutoGroupPolling>
+    <MaxPollingGroupLength>32</MaxPollingGroupLength>
   </Connection>
   <Speed xsi:type="ModbusItemOfInt16" Name="Speed" Addr = "0" />
   <Counts xsi:type="ModbusArrayOfInt16" Addr = "10">

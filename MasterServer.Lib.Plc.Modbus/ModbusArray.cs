@@ -34,7 +34,7 @@ namespace MasterServer.Lib.Plc.Modbus
 
             byte slave = byte.Parse(conn.SlaveId);
             return conn.Session.Execute(() => CacheRead(
-                ModbusTransfer.ReadValues<T>(conn, slave, start, length, width, converter)));
+                ModbusTransfer.ReadValues<T>(conn, slave, start, length, width, converter), CaptureRead(conn)));
         }
 
         /// <summary>将从起始位置开始的连续数据写入设备。绑定或通信错误可能抛出异常。</summary>
@@ -57,6 +57,7 @@ namespace MasterServer.Lib.Plc.Modbus
                 {
                     ModbusTransfer.Write(slave, start, (bool[])(object)data, 1968,
                         ModbusTransfer.Connect(conn).WriteMultipleCoils);
+                    CommitWrite(data, conn, updateCache: false);
                     return true;
                 });
             }
@@ -70,6 +71,7 @@ namespace MasterServer.Lib.Plc.Modbus
             return conn.Session.Execute(() =>
             {
                 ModbusTransfer.Write(slave, start, words, 100, ModbusTransfer.Connect(conn).WriteMultipleRegisters);
+                CommitWrite(data, conn, updateCache: false);
                 return true;
             });
         }

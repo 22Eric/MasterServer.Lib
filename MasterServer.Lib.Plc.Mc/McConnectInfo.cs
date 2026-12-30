@@ -62,6 +62,8 @@ namespace MasterServer.Lib.Plc.Mc
             return TimeOut > ushort.MaxValue ? ushort.MaxValue : (ushort)TimeOut;
         }
 
+        internal override object ReadbackEndpoint => (Address, Port, IsUdp, IsAscii, RequestFrame);
+
         internal override void ValidateSettings(PlcValidation checks, string path)
         {
             checks.CheckNetwork(this, Port, path);

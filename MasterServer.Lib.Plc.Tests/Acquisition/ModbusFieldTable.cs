@@ -79,11 +79,13 @@ internal sealed class ModbusFieldTable : IDisposable
                 Map<T>(tier, checked((ushort)(start + i * width + i / 6 * 2)), Math.Min(6, count - i));
             return;
         }
-        // 限读 16 个寄存器的从站，连续 6 个 Double 必须收到 4 + 2 两帧。
-        if (device.RegisterLimit == 16 && width == 4 && count == 6)
+        // 人工点表按完整元素分段，模拟从站只接受预期的准确地址和长度。
+        int perRequest = device.RegisterLimit / width;
+        if (perRequest == 0) throw new InvalidOperationException("模拟从站限长不足以读取一个完整元素。");
+        if (count > perRequest)
         {
-            Map<T>(tier, start, 4);
-            Map<T>(tier, checked((ushort)(start + 16)), 2);
+            for (int i = 0; i < count; i += perRequest)
+                Map<T>(tier, checked((ushort)(start + i * width)), Math.Min(perRequest, count - i));
             return;
         }
         int interval = timed ? new[] { 100, 300, 1000 }[tier] : new[] { 5, 13, 29 }[tier];
@@ -126,6 +128,7 @@ internal sealed class ModbusFieldTable : IDisposable
             bool pendingChange = false;
             bool? quality = null;
             bool? previous = null;
+            DateTimeOffset? lastPoll = null, lastRead = null;
             int recoveries = 0;
             long stamp = 0;
             void Fail(string cause) => Interlocked.CompareExchange(ref error, $"{typeof(T).Name}/{point.Addr} {cause}", null);
@@ -137,7 +140,17 @@ internal sealed class ModbusFieldTable : IDisposable
             resources.Add(point.Samples.Subscribe(sample =>
             {
                 if (quality != sample.IsGood) Fail("质量与样本不一致");
-                if (!point.Data.Equals(last) || pendingChange) Fail("旧缓存或变化次数不符");
+                // Samples 在本轮提交前发出，核对上轮状态，包括同值恢复和连续失败。
+                var state = point.GetState();
+                if (!state.Data.Equals(last) || pendingChange) Fail("旧缓存或变化次数不符");
+                if (state.LastPollSucceeded != previous || state.LastPollAt != lastPoll)
+                    Fail("轮询质量或完成时间不符");
+                if (state.LastReadAt != lastRead || !state.LastReadValue.Equals(last))
+                    Fail("最近成功读数或时间不符");
+                if (lastRead.HasValue && previous == false &&
+                    state.GetFreshness(TimeSpan.FromSeconds(1), lastRead.Value.AddSeconds(1)) != PlcFreshness.Expired)
+                    Fail("断线后到期读数仍有效");
+                lastPoll = sample.ReadCompletedAt;
                 if (final > 0 && sample.IsGood)
                 {
                     if (recoveries != final) Fail("断线恢复次数不符");
@@ -161,6 +174,7 @@ internal sealed class ModbusFieldTable : IDisposable
                     Interlocked.Increment(ref recovered);
                 }
                 previous = true;
+                lastRead = sample.ReadCompletedAt;
                 long now = Stopwatch.GetTimestamp();
                 if (stamp != 0) Periods[tier].Add(stamp, now);
                 stamp = now;

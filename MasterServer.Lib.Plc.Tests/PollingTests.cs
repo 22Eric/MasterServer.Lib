@@ -25,15 +25,23 @@ public class PollingTests
 
         // The next request is a barrier: the preceding sample has been processed.
         var slow = await item.NextRead();
+        var firstState = item.GetState();
+        Assert.AreEqual(samples[0].ReadCompletedAt, firstState.LastReadAt);
         Assert.AreEqual(42, item.Data);
         slow.SetException(new TimeoutException());
         var recovered = await item.NextRead();
+        var failed = item.GetState();
+        Assert.AreEqual(false, failed.LastPollSucceeded);
+        Assert.AreEqual(samples[1].ReadCompletedAt, failed.LastPollAt);
+        Assert.AreEqual(firstState.LastReadAt, failed.LastReadAt);
         Assert.AreEqual(42, item.Data);
         CollectionAssert.AreEqual(new[] { true, false }, quality);
         CollectionAssert.AreEqual(new[] { 42 }, changes);
 
         recovered.SetResult(42);
         var zero = await item.NextRead();
+        Assert.AreEqual(true, item.GetState().LastPollSucceeded);
+        Assert.AreEqual(samples[2].ReadCompletedAt, item.GetState().LastReadAt);
         CollectionAssert.AreEqual(new[] { true, false, true }, quality);
         CollectionAssert.AreEqual(new[] { 42 }, changes);
         zero.SetResult(0);
@@ -45,6 +53,7 @@ public class PollingTests
         Assert.IsFalse(item.IsPolling);
         Assert.AreEqual(0, item.Data);
         Assert.AreEqual(4, samples.Count);
+        Assert.AreEqual(samples[3].ReadCompletedAt, item.GetState().LastReadAt);
         Assert.IsInstanceOfType<TimeoutException>(samples[1].Error);
         Assert.IsFalse(samples[1].IsGood);
         Assert.IsTrue(samples[2].IsGood);

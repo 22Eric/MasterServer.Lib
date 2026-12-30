@@ -14,6 +14,89 @@ public class ModbusTests
     private RecordingMaster Master => (RecordingMaster)_connection.Master;
 
     [TestMethod]
+    public void FreshnessUsesOnlySuccessfulReadsAndIsIndependentOfCacheAndWrite()
+    {
+        using var item = new ModbusItem<short> { Addr = "1" };
+        var age = TimeSpan.FromSeconds(3);
+        Assert.AreEqual(PlcDataSource.None, item.GetState().Source);
+        item.Data = 9;
+        Assert.IsTrue(item.Write(_connection, 0));
+        var pending = item.GetState();
+        Assert.AreEqual(PlcDataSource.Local, pending.Source);
+        Assert.AreEqual((short)9, pending.Data);
+        Assert.AreEqual(PlcFreshness.Unread, pending.GetFreshness(age));
+        Assert.IsNull(pending.LastReadAt);
+        Assert.IsNull(pending.LastPollSucceeded);
+        Assert.AreEqual(PlcWriteReadback.Pending, pending.WriteReadback);
+        Assert.AreEqual((short)0, pending.LastWriteValue);
+        Assert.AreEqual(1, Master.Requests.Count);
+        Assert.IsTrue(item.ReadResult(_connection).IsSuccess);
+        var state = item.GetState();
+        var read = state.LastReadAt!.Value;
+        Assert.IsTrue(read >= pending.LastWriteAt);
+        Assert.AreEqual(PlcWriteReadback.Matched, state.WriteReadback);
+        Assert.AreEqual(PlcWriteReadback.Pending, pending.WriteReadback);
+        Assert.AreEqual(PlcFreshness.Fresh, state.GetFreshness(age, read + age - TimeSpan.FromTicks(1)));
+        Assert.AreEqual(PlcFreshness.Expired, state.GetFreshness(age, read + age));
+        Assert.ThrowsException<ArgumentOutOfRangeException>(() => state.GetFreshness(TimeSpan.Zero));
+        item.Data = 88;
+        Master.ReadResponse = () => throw new TimeoutException();
+        Assert.IsFalse(item.TryRead(_connection, out _));
+        Assert.AreEqual(read, item.GetState().LastReadAt);
+        Assert.AreEqual((short)0, item.GetState().LastReadValue);
+        Assert.AreEqual((short)88, item.GetState().Data);
+    }
+
+    [TestMethod]
+    public void ReadbackRequiresSameConnectionAndKeepsFirstResultUntilNextWrite()
+    {
+        using var item = new ModbusItem<short> { Addr = "1" };
+        var other = new MemoryConnection { SlaveId = "1", Id = _connection.Id };
+        ((RecordingMaster)other.Master).Registers = [23];
+        Assert.IsTrue(item.Write(_connection, 23));
+        Assert.AreEqual((short)23, item.Read(other));
+        item.Addr = "2";
+        Assert.AreEqual((short)23, item.Read(_connection));
+        item.Addr = "1";
+        _connection.SlaveId = "2";
+        Assert.AreEqual((short)23, item.Read(_connection));
+        _connection.SlaveId = "1";
+        Master.ReadResponse = () => throw new TimeoutException();
+        Assert.IsFalse(item.ReadResult(_connection).IsSuccess);
+        Assert.AreEqual(PlcWriteReadback.Pending, item.GetState().WriteReadback);
+        Master.ReadResponse = () => [22];
+        Assert.IsTrue(item.TryRead(_connection, out _));
+        Master.ReadResponse = () => [23];
+        Assert.AreEqual((short)23, item.Read(_connection));
+        Assert.AreEqual(PlcWriteReadback.Mismatched, item.GetState().WriteReadback);
+        Assert.AreEqual((short)22, item.GetState().ReadbackValue);
+        Assert.IsTrue(item.Write(_connection, 23));
+        Assert.IsNull(item.GetState().ReadbackAt);
+        Assert.AreEqual(PlcWriteReadback.Pending, item.GetState().WriteReadback);
+    }
+
+    [TestMethod]
+    public void ArrayPrefixOnlyTracksWrittenPositionsAndChildReadsCannotConfirmParentWrites()
+    {
+        using var array = ArrayAt<short>("1", 2);
+        using var child = new ModbusItem<short> { Addr = "9" };
+        array.DataItems[0] = child;
+        array.InitializeDataItems();
+        short[] prefix = [12];
+        Assert.IsTrue(array.Write(_connection, prefix));
+        prefix[0] = 0;
+        Assert.AreEqual((short)12, child.Read(_connection));
+        Assert.AreEqual(PlcWriteReadback.Pending, child.GetState().WriteReadback);
+        Master.Registers = [12, 0];
+        Assert.IsTrue(array.ReadResult(_connection).IsSuccess);
+        var states = array.GetStates();
+        Assert.AreEqual(PlcWriteReadback.Matched, states[0].WriteReadback);
+        Assert.AreEqual(PlcWriteReadback.None, states[1].WriteReadback);
+        Assert.AreEqual(states[0].LastReadAt, states[1].LastReadAt);
+        Assert.IsNull(states[1].LastWriteAt);
+    }
+
+    [TestMethod]
     public async Task SelectedConnectionIsUsedForScalarArrayChildAndPolling()
     {
         var other = new MemoryConnection { Id = "B", SlaveId = "2" };
@@ -47,6 +130,26 @@ public class ModbusTests
     [DataTestMethod]
     [DataRow(false)]
     [DataRow(true)]
+    public async Task SampleAlreadyReadBeforeWriteCannotConfirmIt(bool grouped)
+    {
+        _connection.AutoGroupPolling = grouped;
+        Master.Registers = [42];
+        using var item = new ModbusItem<short> { Addr = "1",
+            ParentConfig = new Config { Connection = [_connection] } };
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sampled = item.Samples.Subscribe(_ => item.Write(42));
+        using var changed = item.DataChanged.Subscribe(_ => done.TrySetResult());
+        item.StartPolling(TimeSpan.FromMinutes(1));
+        try { await done.Task.WaitAsync(TimeSpan.FromSeconds(5)); }
+        finally { await item.StopPollingAsync(); }
+        Assert.AreEqual(PlcWriteReadback.Pending, item.GetState().WriteReadback);
+        Assert.AreEqual((short)42, await item.ReadAsync());
+        Assert.AreEqual(PlcWriteReadback.Matched, item.GetState().WriteReadback);
+    }
+
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
     public async Task StopDuringBuiltInReadDiscardsLateValuesAndNotifications(bool batch)
     {
         using var item = new ModbusItem<short> { Addr = "1", Data = 17 };
@@ -74,6 +177,8 @@ public class ModbusTests
         Assert.AreEqual(0, events);
         Assert.AreEqual((short)17, item.Data);
         Assert.AreEqual((short)17, array.DataItems[0].Data);
+        Assert.IsNull(item.GetState().LastReadAt);
+        Assert.IsNull(array.GetStates()[0].LastPollAt);
     }
 
     [TestMethod]
@@ -264,6 +369,7 @@ public class ModbusTests
         var node = ArrayAt<short>("100", 101);
         Master.FailAt = 200;
         Assert.ThrowsException<TimeoutException>(() => node.Write(_connection, new short[101]));
+        Assert.IsTrue(node.GetStates().All(s => s.LastWriteAt == null));
         CollectionAssert.AreEqual(new[] { (100, 100), (200, 1) }, Master.Requests);
     }
 
@@ -413,8 +519,14 @@ public class ModbusTests
     }
 
     [UseModbusConnector(typeof(MemoryConnector))]
-    private sealed class MemoryConnection : BaseModbusConnectInfo
+    private sealed class MemoryConnection : ModbusConnectInfo
     {
+        public MemoryConnection()
+        {
+            Address = "127.0.0.1";
+            Port = 502;
+        }
+
         public IModbusMaster Master { get; } = DispatchProxy.Create<IModbusMaster, RecordingMaster>();
         public bool Online { get; set; } = true;
         public override bool IsConnected() => Online;

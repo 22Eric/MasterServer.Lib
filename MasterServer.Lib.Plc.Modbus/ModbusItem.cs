@@ -57,10 +57,10 @@ namespace MasterServer.Lib.Plc.Modbus
                 if (typeof(T) == typeof(bool))
                 {
                     var coils = ModbusTransfer.Read<bool>(slave, start, 1, 1, master.ReadCoils);
-                    return CacheRead((T)(object)coils[0]);
+                    return CacheRead((T)(object)coils[0], conn);
                 }
                 var words = ModbusTransfer.Read<ushort>(slave, start, width, 100, master.ReadHoldingRegisters);
-                return CacheRead((T)converter.ConvertValue(converter.GetValue(words, width, conn.Endian)));
+                return CacheRead((T)converter.ConvertValue(converter.GetValue(words, width, conn.Endian)), conn);
             });
         }
 
@@ -89,6 +89,7 @@ namespace MasterServer.Lib.Plc.Modbus
                         master.WriteSingleCoil(slave, start, words[0] != 0);
                     else
                         ModbusTransfer.Write(slave, start, words, 100, master.WriteMultipleRegisters);
+                    CommitWrite(value, new CacheUpdate(conn), this, updateCache: false);
                     return true;
                 });
             }

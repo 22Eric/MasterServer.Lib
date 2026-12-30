@@ -91,6 +91,17 @@ public class McCompatibilityTests
             CollectionAssert.AreEqual(new short[] { 1, -2 }, await batch.WaitAsync(token));
             Assert.AreEqual((short)-2, array.DataItems[1].Data);
 
+            var prefix = Task.Run(() => array.Write(info, [9]));
+            await Exchange(stream, token, subheader, [1, 0x14, 0, 0, 210, 0, 0, 0xA8, 1, 0, 9, 0], []);
+            Assert.IsTrue(await prefix.WaitAsync(token));
+            Assert.AreEqual((short)1, array.DataItems[0].Data);
+            Assert.AreEqual(PlcWriteReadback.Pending, array.GetStates()[0].WriteReadback);
+            Assert.IsNull(array.GetStates()[1].LastWriteAt);
+            var readback = Task.Run(() => array.ReadResult(info));
+            await Exchange(stream, token, subheader, [1, 4, 0, 0, 210, 0, 0, 0xA8, 2, 0], [9, 0, 254, 255]);
+            Assert.IsTrue((await readback.WaitAsync(token)).IsSuccess);
+            Assert.AreEqual(PlcWriteReadback.Matched, array.GetStates()[0].WriteReadback);
+
             var write = Task.Run(() => item.Write(info, (short)0x1234));
             await Exchange(stream, token, subheader,
                 new byte[] { 1, 0x14, 0, 0, 200, 0, 0, 0xA8, 1, 0, 0x34, 0x12 }, Array.Empty<byte>());

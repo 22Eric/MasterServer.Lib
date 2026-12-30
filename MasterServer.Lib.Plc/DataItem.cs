@@ -16,16 +16,18 @@ namespace MasterServer.Lib.Plc
         // Reactive相关字段
         private readonly Subject<T> _dataChangedSubject = new Subject<T>();
 
-        private readonly Polling<T> _polling = new Polling<T>();
+        private readonly Polling<T> _polling;
         private T _lastData;
         private readonly object _cacheGate = new object();
-        private T _data;
-        private long _cacheOrder;
+        private PlcPointState<T> _state;
+        private long _cacheOrder, _readOrder, _pollOrder, _writeOrder;
+        private (ConnectInfo Connection, IPlcNode Node, object Endpoint, object Address, int Index) _pending;
         private static readonly ILogger Logger = LogProvider.CreateLogger<DataItem<T>>();
 
         /// <summary>创建未绑定的点位，配置后可由父配置统一绑定。</summary>
         public DataItem()
         {
+            _polling = new Polling<T>(CommitPollFailure);
             // 初始化默认值
             _lastData = GetDefaultValue();
         }
@@ -62,17 +64,78 @@ namespace MasterServer.Lib.Plc
         [XmlIgnore]
         public T Data
         {
-            get { lock (_cacheGate) return _data; }
-            set => CommitData(value, CacheOrder.Next());
+            get { lock (_cacheGate) return _state.Data; }
+            set { lock (_cacheGate) SetCache(value, CacheOrder.Next(), PlcDataSource.Local); }
         }
 
-        internal void CommitData(T value, long order)
+        /// <summary>【推荐】取得缓存、成功读写、读回和轮询质量的快照，不访问设备。Samples 回调先于本轮提交。</summary>
+        /// <returns>同一时刻的点位状态。按业务有效期调用 GetFreshness 判断最近成功读数是否过期。</returns>
+        public PlcPointState<T> GetState()
+        {
+            lock (_cacheGate) return _state;
+        }
+
+        private void SetCache(T value, long order, PlcDataSource source)
+        {
+            if (order < _cacheOrder) return;
+            _state.Data = value;
+            _state.Source = source;
+            _cacheOrder = order;
+        }
+
+        private void SetQuality(CacheUpdate update, bool good)
+        {
+            if (update.Order <= _pollOrder) return;
+            _pollOrder = update.Order;
+            _state.LastPollAt = update.Completed;
+            _state.LastPollSucceeded = good;
+        }
+
+        internal void CommitPollFailure(CacheUpdate update)
+        {
+            lock (_cacheGate) SetQuality(update, false);
+        }
+
+        object IPlcNode.ReadbackAddress => ReadbackAddress;
+        internal virtual object ReadbackAddress => (Addr, Length);
+
+        internal void CommitRead(T value, CacheUpdate update, IPlcNode node)
         {
             lock (_cacheGate)
             {
-                if (order < _cacheOrder) return;
-                _data = value;
-                _cacheOrder = order;
+                if (update.IsPoll) SetQuality(update, true);
+                if (update.Order <= _readOrder) return;
+                _readOrder = update.Order;
+                _state.LastReadAt = update.Completed;
+                _state.LastReadValue = value;
+                SetCache(value, update.Order, PlcDataSource.Read);
+
+                // 子项单读可能指向另一地址，不能替父数组确认。跨连接同值也不能确认。
+                if (_state.WriteReadback != PlcWriteReadback.Pending || update.Order <= _writeOrder ||
+                    !ReferenceEquals(_pending.Connection, update.Connection) || !ReferenceEquals(_pending.Node, node) ||
+                    _pending.Index != Index || !Equals(_pending.Address, node.ReadbackAddress) ||
+                    !Equals(_pending.Endpoint, update.Connection.ReadbackEndpoint)) return;
+                _state.ReadbackAt = update.Completed;
+                _state.ReadbackValue = value;
+                _state.WriteReadback = EqualityComparer<T>.Default.Equals(value, _state.LastWriteValue)
+                    ? PlcWriteReadback.Matched : PlcWriteReadback.Mismatched;
+                _pending = default;
+            }
+        }
+
+        internal void CommitWrite(T value, CacheUpdate update, IPlcNode node, bool updateCache)
+        {
+            lock (_cacheGate)
+            {
+                if (update.Order <= _writeOrder) return;
+                _writeOrder = update.Order;
+                _pending = (update.Connection, node, update.Connection.ReadbackEndpoint, node.ReadbackAddress, Index);
+                _state.LastWriteAt = update.Completed;
+                _state.LastWriteValue = value;
+                _state.WriteReadback = PlcWriteReadback.Pending;
+                _state.ReadbackAt = null;
+                _state.ReadbackValue = default;
+                if (updateCache) SetCache(value, update.Order, PlcDataSource.Write);
             }
         }
 
@@ -264,9 +327,12 @@ namespace MasterServer.Lib.Plc
         /// <summary>【高级】驱动成功读取后提交缓存。轮询期间由采集流程确认样本有效后提交。</summary>
         /// <param name="value">本次读取的数据。</param>
         /// <returns>原样返回传入的读数。</returns>
-        protected internal T CacheRead(T value)
+        protected internal T CacheRead(T value) => CacheRead(value, null);
+
+        internal T CacheRead(T value, ConnectInfo connection)
         {
-            if (!_polling.IsSampling) Data = value;
+            var update = _polling.CaptureRead(connection);
+            if (update.Order != 0) CommitRead(value, update, this);
             return value;
         }
 
@@ -274,8 +340,8 @@ namespace MasterServer.Lib.Plc
         /// <param name="newData">本轮成功读取的数据。</param>
         protected virtual void OnDataReceived(T newData)
         {
-            long order = _polling.PublicationOrder;
-            CommitData(newData, order == 0 ? CacheOrder.Next() : order);
+            var update = _polling.Publication;
+            CommitRead(newData, update.Order == 0 ? new CacheUpdate(null) : update, this);
             NotifyIfChanged(newData);
         }
 

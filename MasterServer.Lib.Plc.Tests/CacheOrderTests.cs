@@ -45,6 +45,7 @@ public class CacheOrderTests
         await item.StopPollingAsync().WaitAsync(Timeout);
         CollectionAssert.AreEqual(new[] { "quality", "sample 1 cache 0", "manual 2", "changed 1" }, events);
         Assert.AreEqual(2, item.Data);
+        Assert.AreEqual(2, item.GetState().LastReadValue);
     }
 
     [DataTestMethod]
@@ -77,6 +78,8 @@ public class CacheOrderTests
         await pair.StopPollingAsync().WaitAsync(Timeout);
         Assert.AreEqual(wholeArray ? 2 : 1, first.Data);
         Assert.AreEqual(wholeArray ? 20 : 1, second.Data);
+        Assert.AreEqual(second.Data, second.GetState().LastReadValue);
+        Assert.AreEqual(first.GetState().LastPollAt, second.GetState().LastPollAt);
     }
 
     private sealed class ReentrantPair : Pair
@@ -121,6 +124,7 @@ public class CacheOrderTests
         await done.Task.WaitAsync(Timeout);
         await pair.StopPollingAsync().WaitAsync(Timeout);
         Assert.AreEqual(7, child.Data);
+        Assert.IsNull(child.GetState().LastReadAt);
     }
 
     [DataTestMethod]

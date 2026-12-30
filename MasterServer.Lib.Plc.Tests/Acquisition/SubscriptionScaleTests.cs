@@ -156,6 +156,7 @@ public class SubscriptionScaleTests
     [DataTestMethod]
     [DataRow(false, 0, 5)]
     [DataRow(true, 0, 5)]
+    [DataRow(true, 32, 32)] // 每段 32 字节，能容纳 16 个 INT。
     [DataRow(true, 101, 10)]
     [DataRow(true, 500, 5)]
     public async Task S7DeliversEveryChangeAcrossPduBoundaries(bool grouped, int limit, int frames)
@@ -244,6 +245,7 @@ public class SubscriptionScaleTests
     [DataTestMethod]
     [DataRow(false, 0)]
     [DataRow(true, 0)]
+    [DataRow(true, 32)]
     [DataRow(true, 128)]
     public async Task McBinary3EDeliversEveryWordWithinLimit(bool grouped, int limit)
     {
@@ -387,7 +389,7 @@ public class SubscriptionScaleTests
     }
 
     [UseModbusConnector(typeof(MemoryConnector))]
-    private sealed class MemoryRtu : ModbusRtuConnectInfo
+    internal sealed class MemoryRtu : ModbusRtuConnectInfo
     {
         public required IModbusMaster Master { get; init; }
     }
@@ -400,8 +402,10 @@ public class SubscriptionScaleTests
     }
 
     // 保留 NModbus 的 RTU 帧收发和校验，仅替代物理串口。这里不模拟波特率。
-    private sealed class RtuStream : IStreamResource
+    internal sealed class RtuStream : IStreamResource
     {
+        internal bool Offline { get; set; }
+        private ushort? command;
         private readonly Registers registers = new(false);
         private byte[] response = [];
         private int position;
@@ -415,10 +419,20 @@ public class SubscriptionScaleTests
         public void Write(byte[] buffer, int offset, int count)
         {
             var frame = buffer.AsSpan(offset, count);
+            if (Offline) throw new TimeoutException();
+            if (count == 11 && frame[..7].SequenceEqual(new byte[] { 1, 16, 0, 0, 0, 1, 2 }) &&
+                frame[9..].SequenceEqual(ModbusUtility.CalculateCrc(frame[..9].ToArray())))
+            {
+                command = BinaryPrimitives.ReadUInt16BigEndian(frame[7..]);
+                response = [.. frame[..6], .. ModbusUtility.CalculateCrc(frame[..6].ToArray())];
+                position = 0;
+                TotalBytes += count;
+                return;
+            }
             if (count != 8 || frame[0] != 1 || frame[1] != 3 ||
                 !frame[6..].SequenceEqual(ModbusUtility.CalculateCrc(frame[..6].ToArray())))
                 throw new InvalidDataException("预期站号 1 的 RTU 保持寄存器请求。");
-            var words = registers.ReadPoints(BinaryPrimitives.ReadUInt16BigEndian(frame[2..]),
+            ushort[] words = command.HasValue ? [command.Value] : registers.ReadPoints(BinaryPrimitives.ReadUInt16BigEndian(frame[2..]),
                 BinaryPrimitives.ReadUInt16BigEndian(frame[4..]));
             var payload = new byte[3 + 2 * words.Length];
             payload[0] = 1;

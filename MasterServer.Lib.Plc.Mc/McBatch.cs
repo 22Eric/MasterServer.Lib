@@ -24,15 +24,17 @@ namespace MasterServer.Lib.Plc.Mc
                 !int.TryParse(text.Substring(1), NumberStyles.None, CultureInfo.InvariantCulture, out int start) ||
                 count > limit || start > 0x1000000 - count * width) return null;
             return new PollRange(connection, (type, prefix), start, width, count, limit,
-                length => Read<T>(connection, address, length));
+                length => Read<T>(connection, address, length, null).Values);
         }
 
-        internal static T[] Read<T>(ConnectInfo connection, string address, int length)
+        internal static (T[] Values, CacheUpdate Update) Read<T>(ConnectInfo connection, string address,
+            int length, Func<ConnectInfo, CacheUpdate> capture)
         {
             var device = McAddressParser.ParseRange<T>(address, length);
             var result = McConnector.Instance.Execute(connection,
-                client => ReadArrayFromClient<T>(client, device, checked((ushort)length)));
-            if (result == null || result.Length != length)
+                client => (Values: ReadArrayFromClient<T>(client, device, checked((ushort)length)),
+                    Update: capture?.Invoke(connection) ?? default));
+            if (result.Values == null || result.Values.Length != length)
                 throw new InvalidOperationException("MC 数组返回长度与配置不符。");
             return result;
         }

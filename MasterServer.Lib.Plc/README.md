@@ -1,14 +1,16 @@
 # MasterServer.Lib.Plc
 
-**PLC 点位、连接与轮询 · 2.4.1 · .NET Standard 2.0**
+**PLC 点位、连接与轮询 · 2.5.0 · .NET Standard 2.0**
 
 本包提供各协议共用的配置、单点、数组、采样和连接生命周期。下方示例在内存中模拟一次通信故障，无需设备。连接真实设备时直接安装对应驱动，NuGet 会自动带入本包。
 
 分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
 
-## 2.4.1 多点订阅推荐用法
+## 多点订阅与模板默认值
 
-多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+四驱动的新建多点模板显式设置 `AutoGroupPolling = true` 和 `MaxPollingGroupLength = 32`。直接构造连接时仍为 `false / 0`。旧 XML 缺开关时保持关闭，缺长度或显式为零时沿用驱动上限。加载旧文件无需补值。
+
+如需迁移已绑定的单连接配置 `line`，先确认设备允许连续读取，再在首次 `StartPolling` 前设置。临时回退时先停止轮询，再将开关设为 `false`。
 
 ```csharp
 var connection = line.Connection[0];
@@ -16,7 +18,7 @@ connection.AutoGroupPolling = true;
 connection.MaxPollingGroupLength = 32;
 ```
 
-长度单位见下文。请按设备上限调整。2.4.1 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+使用 XML 时，在目标 `<Connection>` 内配置以下两项，按设备上限和协议单位调整。
 
 ```xml
 <AutoGroupPolling>true</AutoGroupPolling>
@@ -35,7 +37,7 @@ connection.MaxPollingGroupLength = 32;
 
 ## 配置与读写
 
-支持 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.4.1。
+支持 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.5.0。
 
 ### 在编辑器里选择 API
 
@@ -44,7 +46,7 @@ connection.MaxPollingGroupLength = 32;
 - **【推荐】** 同步读取并定位错误用 `ReadResult()`，只看成功与否用 `TryRead(out ...)`，每轮采样用 `Samples`。
 - **普通入口** 不加标签。例如 `ReadAsync()` 可直接等待，失败时处理异常。
 - **【高级】** 手动注册协议类型用 `Installer.Install`。首次接入 XML 推荐 `PlcConfig.LoadFile`。
-- **【兼容】** 旧的 `Read()` 和 `Read(connection)` 可以继续使用。提示会指向对应的 `ReadResult` 重载，无新增编译警告。
+- **【兼容】** 单点和数组的 `Read()`、`Read(connection)` 继续保留。新代码分别优先使用 `ReadResult()`、`ReadResult(connection)`，先判断 `IsSuccess` 再取值。2.4.1 已提供这些入口。旧方法是否废弃留待后续评审，目前没有新增编译警告或移除计划。
 
 ### 从 XML 到首次读取
 
@@ -98,6 +100,30 @@ catch (PlcConfigException ex)
 
 四种驱动读取有效零值时 `TryRead` 返回 true，通信失败返回 false，`ReadAsync` 失败时等待任务会抛异常。无参的旧入口在解析连接失败时可直接抛异常，包括 `TryRead(out ...)`。读取失败保留最近的有效缓存。写成功不能替代设备读回确认。自定义驱动应在 `ReadChecked` 失败时抛出异常，已被驱动吞掉的错误无法从默认值推断。
 
+## 点位状态与读回
+
+**2.5.0 新增。** 请配套使用同版本核心库及驱动。
+
+只取缓存值可继续使用 `Data`。判断最近成功读数是否过期或查看轮询质量时，单点推荐 `GetState()`，数组推荐 `GetStates()`。假设 `point` 是已绑定的点位，以下查询不发起通信。
+
+```csharp
+var state = point.GetState();
+var freshness = state.GetFreshness(TimeSpan.FromSeconds(3));
+if (freshness == PlcFreshness.Fresh)
+    Console.WriteLine($"最近读数 {state.LastReadValue}，完成于 {state.LastReadAt:O}");
+if (state.LastPollSucceeded == false)
+    Console.WriteLine($"最近轮询失败于 {state.LastPollAt:O}");
+if (state.WriteReadback == PlcWriteReadback.Mismatched)
+    Console.WriteLine($"请求写入 {state.LastWriteValue}，首次读回 {state.ReadbackValue}");
+```
+
+- `Data` 和 `Source` 描述缓存及来源。手动赋值为 `Local`。各驱动写后是否更新缓存仍按上表执行。最近成功读数单独保留，合法零值也有读取时间。
+- 有效期由业务指定，必须大于零。首次成功前为 `Unread`，从最近成功读取结束起算，达到有效期或判断时刻早于读取时为 `Expired`。可传入第二个参数指定判断时刻。停止轮询后仍可查询，不会自动发送过期事件。
+- 手动成功读取和成功轮询都刷新 `LastReadAt`。只有已提交的轮询更新 `LastPollSucceeded`，首次提交前为空。失败不刷新读数。同值恢复时质量和读取时间更新，值变化通知仍去重。在 `Samples` 回调内使用本轮样本，状态在回调之后提交。
+- 驱动报告写入成功后记录请求值与时间，`WriteReadback` 为 `Pending`。同一连接实例、设备地址和节点随后首次提交的有效读回按类型默认相等规则比较，结果为 `Matched` 或 `Mismatched`，保留到下次成功写入。不会主动读回或重试。读回相等只表明当时值相同，无法证明设备已执行动作。写入失败或超时可能部分生效，状态仍描述上一次成功写入，务必单独核实本次结果。
+- `array.GetStates()` 按子项顺序分别取快照。写入前缀只记录对应位置，须通过原数组读回。独立读取子项不能确认父数组写入。可以用 `array.DataItems[i].GetState()` 查询单个位置。更换设备或点表时建议创建新节点，状态历史随节点保留。
+- 自定义驱动可沿用 `CacheRead` 提交成功读取。写入记录由内置驱动提供，直接调用 SDK 或给 `Data` 赋值不产生写入记录。
+
 ## 2.2.1 修复
 
 - 轮询开始后，手动读取成功或给 `Data` 赋值时，本轮旧结果不会再覆盖这个点位。数组按子项分别判断。通知仍按质量、`Samples`、值变化的顺序触发。回调参数表示本轮读数，此时 `Data` 可能已经更新。
@@ -110,12 +136,12 @@ catch (PlcConfigException ex)
 ```bash
 dotnet new console -n PlcDemo -f net8.0
 cd PlcDemo
-dotnet add package MasterServer.Lib.Plc --version 2.4.1
+dotnet add package MasterServer.Lib.Plc --version 2.5.0
 ```
 
 ## 连设备时选哪个包
 
-在项目目录中按下表选择协议包，版本统一使用 `2.4.1`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
+在项目目录中按下表选择协议包，版本统一使用 `2.5.0`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
 
 | 设备 | NuGet 包 | 连接类型 | XML 模块名 |
 | --- | --- | --- | --- |
@@ -216,7 +242,7 @@ public sealed class Counter : DataItem<int>
 - 在回调外用 `await point.StopPollingAsync()` 等待在途采集结束。关闭配置时用 `await line.StopAsync()` 等待各节点停止并断开连接。释放订阅与节点，独立使用的连接由调用方执行 `connection.Disconnect()`。
 - `TimeOut` 单位为毫秒，默认 5000。`ReConnectSeconds` 单位为秒，默认 1。复用连接实例，失败后由后续操作触发重连。若需要记录故障，可让应用通过 `MasterServer.Lib.Logging.LogProvider` 接入自己的日志工厂。
 
-## 从旧版升级到 2.4.1
+## 从旧版升级到 2.5.0
 
 - 同步升级核心库和已使用的驱动。已有单连接 XML 可以继续省略 `ConnectionId`。多个连接时要逐个指定，例如下面的 XML 片段把 `Count` 绑定到第二台设备。显式传入连接的读写重载仍使用调用方指定的实例。
 
@@ -238,4 +264,4 @@ public sealed class Counter : DataItem<int>
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.1](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.5.0](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.5.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.5.0/ContactOwners)

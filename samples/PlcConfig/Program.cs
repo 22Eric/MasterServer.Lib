@@ -16,7 +16,9 @@ try
     if (line.Connection.Count != 1 || string.IsNullOrWhiteSpace(line.Speed.Addr) ||
         line.Counts.DataItems.Count != 2 || line.Counts.DataItems.Any(item => item.ParentConfig != line))
         throw new InvalidDataException("请检查连接、速度点和两个计数项。");
-    Console.WriteLine($"{module} 配置就绪，速度地址 {line.Speed.Addr}，计数项 {line.Counts.DataItems.Count} 个。未连接设备。");
+    var connection = line.Connection[0];
+    Console.WriteLine($"{module} 配置就绪，速度地址 {line.Speed.Addr}，计数项 {line.Counts.DataItems.Count} 个。" +
+        $"AutoGroupPolling={connection.AutoGroupPolling}，MaxPollingGroupLength={connection.MaxPollingGroupLength}。未连接设备。");
     return 0;
 }
 finally
