@@ -1,5 +1,25 @@
 # NuGet 发布基线与迁移差异
 
+## 2026-12-30 · PLC 2.5.0 与基础库 2.1.2
+
+[PR #5](https://github.com/22Eric/MasterServer.Lib/pull/5) 合并至 [7f28bab](https://github.com/22Eric/MasterServer.Lib/commit/7f28bab5c6a60b94031698ba8522f851c32bf1fc)。[主分支检查](https://github.com/22Eric/MasterServer.Lib/actions/runs/52690933953)及 [Trusted Publishing](https://github.com/22Eric/MasterServer.Lib/actions/runs/52691178177) 通过。发布五个 PLC 包，基础库沿用 2.1.2。
+
+- 核心和使用的驱动请一起升级。新增[点位状态与读回](../MasterServer.Lib.Plc/README.md#点位状态与读回)。[新建模板](PLC-04-XML.md)显式开启分组并限长 32，旧 XML、直接构造与保存规则保持兼容。未新增废弃警告，见[迁移指南](PLC-API-COMPATIBILITY.md)。
+- 从 NuGet.org 下载五个 PLC 包，与既有基础包一起执行 `dotnet nuget verify --all`，核对版本、仓库提交、签名和 457 条 XML 文档。除仓库签名外，五包逐文件内容与发布工作流产物一致。
+- 在 .NET SDK 8.0.428 执行 `python -B eng/verify_plc.py --published-source <正式包目录>`，项目、本地包、正式包三种模式各 221 项测试通过，另通过模拟计数器和四种 XML 示例。另用空缓存直接从 NuGet.org 还原五包，摘要一致，严格编译及离线客户端通过。[综合验收](PLC-2.5.0-VERIFICATION.md)覆盖模拟断线与并发写入，未覆盖真实设备、物理串口和跨班次负载。
+
+| 包 | 稳定版 | 官方 nupkg 的 SHA-256 |
+| --- | --- | --- |
+| [MasterServer.Lib.Logging](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.2) | 2.1.2 | `8397539c95b329634870df3387936ef19b4a51f92533cbde709b4bc104942d1e` |
+| [MasterServer.Lib.Ioc](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.2) | 2.1.2 | `b9bc9a785c932f9e82ca52dc53fcd5b6ecf21ce81db769d32e327e6ba3ec9069` |
+| [MasterServer.Lib.Logging.NLog](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.2) | 2.1.2 | `9ca90388aea6b1cc831b2c793a148706a07f7252987e6aa03c41e5d1b4b8e706` |
+| [MasterServer.Lib.Utils](https://www.nuget.org/packages/MasterServer.Lib.Utils/2.1.2) | 2.1.2 | `0a2cad3be3f56a09d92aa50af489f6eadaed414bc007a307d32a7904e08e1a13` |
+| [MasterServer.Lib.Plc](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.5.0) | 2.5.0 | `8e5c79b571fd8cf74b4ed7afbe3ea8cfe73ff599ace21ff427fc91faa8d84dc9` |
+| [MasterServer.Lib.Plc.Modbus](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.5.0) | 2.5.0 | `d8c689b621974a826c54c13fa71097c6809e3ba887562222935b74d921ddfc99` |
+| [MasterServer.Lib.Plc.ModbusRtu](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.5.0) | 2.5.0 | `8b19be635eb3cd21337529b81756eb7be28c397239413b42a2b753a89705c8c1` |
+| [MasterServer.Lib.Plc.Mc](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.5.0) | 2.5.0 | `c29b1c2ccc3a96d44702fd680d9b83208b76eaeba358277bea2d97e01e01a0fa` |
+| [MasterServer.Lib.Plc.S7Net](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.5.0) | 2.5.0 | `aedceb74ecb6f1045e072ab9d6e146799f812d6540c6663077aa69c0c28ec4af` |
+
 ## 2026-12-28 · PLC 2.4.1 与基础库 2.1.2
 
 [PR #3](https://github.com/22Eric/MasterServer.Lib/pull/3) 合并至 [e2e3126](https://github.com/22Eric/MasterServer.Lib/commit/e2e31260a97a49515c590d17954e3d8689553206)，[主分支检查](https://github.com/22Eric/MasterServer.Lib/actions/runs/52213463081)通过。[Trusted Publishing](https://github.com/22Eric/MasterServer.Lib/actions/runs/52213665294) 发布五个 PLC 包，四个基础包保持 2.1.2。

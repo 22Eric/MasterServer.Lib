@@ -2,9 +2,9 @@
 
 MasterServer.Lib 是一组用于 .NET 自动化应用的类库。本仓库是九个包的主维护仓库，包含 PLC 点位与轮询、四种协议驱动、依赖注入、日志和工具库。
 
-**当前稳定版**　PLC 2.4.1，基础库 2.1.2。九个包均附带中文 XML 智能提示。查看[各包版本和校验值](docs/NUGET-BASELINE.md)。
+**当前稳定版**　PLC 2.5.0，基础库 2.1.2。九个包均附带中文 XML 智能提示。查看[各包版本和校验值](docs/NUGET-BASELINE.md)。
 
-**PLC 2.5.0 候选版**　用 [`GetState()` 和 `GetStates()`](MasterServer.Lib.Plc/README.md#点位状态与读回) 区分缓存、最近成功读取、轮询质量和写后首次读回。新建模板显式启用分组并限长 32。已有代码与 XML 的缺省值不变。见[综合稳定性验收](docs/PLC-2.5.0-VERIFICATION.md)。
+**PLC 2.5.0**　用 [`GetState()` 和 `GetStates()`](MasterServer.Lib.Plc/README.md#点位状态与读回) 区分缓存、最近成功读取、轮询质量和写后首次读回。新建模板显式启用分组并限长 32。已有代码与 XML 的缺省值不变。见[综合稳定性验收](docs/PLC-2.5.0-VERIFICATION.md)。
 
 **PLC 2.4.1** 修复 MC 字符串和 D/M 地址边界、隔离分组回调上下文，并提供读取结束时间。升级前请核对 MC 字符串独占的字数，详见[维护记录](ARCHITECTURE.md)。
 
@@ -50,11 +50,11 @@ dotnet run --project samples/PlcConfig -- S7Net
 
 | NuGet 包 | 发布版本 | 使用指南 |
 | --- | --- | --- |
-| [MasterServer.Lib.Plc](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.4.1) | 2.4.1 | [点位、连接与轮询](MasterServer.Lib.Plc/README.md) |
-| [MasterServer.Lib.Plc.Modbus](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.4.1) | 2.4.1 | [Modbus TCP](MasterServer.Lib.Plc.Modbus/README.md) |
-| [MasterServer.Lib.Plc.ModbusRtu](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.1) | 2.4.1 | [Modbus RTU](MasterServer.Lib.Plc.ModbusRtu/README.md) |
-| [MasterServer.Lib.Plc.Mc](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.4.1) | 2.4.1 | [三菱 MC](MasterServer.Lib.Plc.Mc/README.md) |
-| [MasterServer.Lib.Plc.S7Net](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.4.1) | 2.4.1 | [西门子 S7](MasterServer.Lib.Plc.S7Net/README.md) |
+| [MasterServer.Lib.Plc](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.5.0) | 2.5.0 | [点位、连接与轮询](MasterServer.Lib.Plc/README.md) |
+| [MasterServer.Lib.Plc.Modbus](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.5.0) | 2.5.0 | [Modbus TCP](MasterServer.Lib.Plc.Modbus/README.md) |
+| [MasterServer.Lib.Plc.ModbusRtu](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.5.0) | 2.5.0 | [Modbus RTU](MasterServer.Lib.Plc.ModbusRtu/README.md) |
+| [MasterServer.Lib.Plc.Mc](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.5.0) | 2.5.0 | [三菱 MC](MasterServer.Lib.Plc.Mc/README.md) |
+| [MasterServer.Lib.Plc.S7Net](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.5.0) | 2.5.0 | [西门子 S7](MasterServer.Lib.Plc.S7Net/README.md) |
 | [MasterServer.Lib.Ioc](https://www.nuget.org/packages/MasterServer.Lib.Ioc/2.1.2) | 2.1.2 | [依赖注入](MasterServer.Lib.Ioc/README.md) |
 | [MasterServer.Lib.Logging](https://www.nuget.org/packages/MasterServer.Lib.Logging/2.1.2) | 2.1.2 | [日志抽象](MasterServer.Lib.Logging/README.md) |
 | [MasterServer.Lib.Logging.NLog](https://www.nuget.org/packages/MasterServer.Lib.Logging.NLog/2.1.2) | 2.1.2 | [NLog 集成](MasterServer.Lib.Logging.NLog/README.md) |
