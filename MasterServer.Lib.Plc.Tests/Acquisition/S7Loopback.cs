@@ -52,7 +52,7 @@ internal sealed class S7Loopback : IAsyncDisposable
     {
         while (true)
         {
-            using var client = await listener.AcceptTcpClientAsync(token);
+            using var client = await LoopbackListener.AcceptAsync(listener, token);
             client.NoDelay = true;
             closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
             try

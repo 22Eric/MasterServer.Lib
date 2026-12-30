@@ -58,7 +58,7 @@ internal sealed class ModbusFieldDevice : IAsyncDisposable
     {
         while (true)
         {
-            using var client = await listener.AcceptTcpClientAsync(token);
+            using var client = await LoopbackListener.AcceptAsync(listener, token);
             client.NoDelay = true;
             Connections++;
             Interlocked.Increment(ref active);

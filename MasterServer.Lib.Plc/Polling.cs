@@ -47,7 +47,18 @@ namespace MasterServer.Lib.Plc
         private bool _disposed;
 
         // The protected notification hooks run synchronously, once per completed read.
-        internal long PublicationOrder { get; private set; }
+        internal CacheUpdate Publication { get; private set; }
+        private readonly Action<CacheUpdate> _failed;
+        private ConnectInfo _samplingConnection;
+
+        internal Polling(Action<CacheUpdate> failed) => _failed = failed;
+
+        internal CacheUpdate CaptureRead(ConnectInfo connection)
+        {
+            if (!IsSampling) return new CacheUpdate(connection);
+            _samplingConnection = connection;
+            return default;
+        }
 
         // Keep the virtual ReadAsync entry point, but stage built-in reads until cancellation is checked.
         private static readonly AsyncLocal<Polling<T>> Reader = new AsyncLocal<Polling<T>>();
@@ -93,8 +104,9 @@ namespace MasterServer.Lib.Plc
                         // 禁止流动时使用共享任务的空上下文。每轮独立运行，回调修改不会传给其他成员。
                         var current = context?.CreateCopy() ?? ExecutionContext.Capture();
                         ExecutionContext.Run(current, _ =>
-                            Deliver(token, order, error == null ? slice(values, offset, range.Count) : default(T),
-                                error, completed, publish, report), null);
+                            Deliver(token, new CacheUpdate(range.Connection, order, completed),
+                                error == null ? slice(values, offset, range.Count) : default(T),
+                                error, publish, report), null);
                     };
                     await PollingGroup.JoinAsync(range, interval, token).ConfigureAwait(false);
                     return;
@@ -111,7 +123,9 @@ namespace MasterServer.Lib.Plc
                         try { value = await read().ConfigureAwait(false); }
                         catch (Exception ex) { error = ex; }
                         finally { Reader.Value = null; }
-                        Deliver(token, order, value, error, DateTimeOffset.UtcNow, publish, report);
+                        var update = new CacheUpdate(_samplingConnection, order, DateTimeOffset.UtcNow);
+                        _samplingConnection = null;
+                        Deliver(token, update, value, error, publish, report);
                         await Task.Delay(interval, token).ConfigureAwait(false);
                     }
                 }).ConfigureAwait(false);
@@ -127,8 +141,8 @@ namespace MasterServer.Lib.Plc
             }
         }
 
-        private void Deliver(CancellationToken token, long order, T value, Exception error,
-            DateTimeOffset completed, Action<T> publish, Action<Exception> report)
+        private void Deliver(CancellationToken token, CacheUpdate update, T value, Exception error,
+            Action<T> publish, Action<Exception> report)
         {
             if (token.IsCancellationRequested) return;
             try { _quality.OnNext(error == null); }
@@ -139,18 +153,22 @@ namespace MasterServer.Lib.Plc
                 if (_samples.HasObservers)
                 {
                     var snapshot = value is Array array ? (T)(object)array.Clone() : value;
-                    _samples.OnNext(new PollingSample<T>(snapshot, error, completed));
+                    _samples.OnNext(new PollingSample<T>(snapshot, error, update.Completed));
                 }
             }
             catch (Exception ex) { report(ex); }
             if (token.IsCancellationRequested) return;
-            if (error != null) report(error);
+            if (error != null)
+            {
+                _failed(update);
+                report(error);
+            }
             else
             {
-                PublicationOrder = order;
+                Publication = update;
                 try { publish(value); }
                 catch (Exception ex) { report(ex); }
-                finally { PublicationOrder = 0; }
+                finally { Publication = default; }
             }
         }
 

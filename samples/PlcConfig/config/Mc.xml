@@ -8,6 +8,8 @@
     <IsUdp>false</IsUdp>
     <TimeOut>5000</TimeOut>
     <ReConnectSeconds>2</ReConnectSeconds>
+    <AutoGroupPolling>true</AutoGroupPolling>
+    <MaxPollingGroupLength>32</MaxPollingGroupLength>
   </Connection>
   <Speed xsi:type="McItemOfInt16" Name="Speed" Addr = "D200" />
   <Counts xsi:type="McArrayOfInt16" Addr = "D210">

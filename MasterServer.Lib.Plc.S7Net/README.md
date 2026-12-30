@@ -1,12 +1,16 @@
 # MasterServer.Lib.Plc.S7Net
 
-**西门子 S7 客户端 · 2.4.1 · .NET Standard 2.0**
+**西门子 S7 客户端 · 2.5.0 · .NET Standard 2.0**
 
 分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
 
-## 2.4.1 多点订阅推荐用法
+**2.5.0 点位状态与读回**　配套使用同版本核心库和驱动，可用 `point.GetState()` 或 `array.GetStates()` 查看最近成功读数、轮询质量及写入记录。`GetFreshness(TimeSpan.FromSeconds(3))` 按最近成功读取时间判断是否已满 3 秒。S7 单点和数组写成功会更新对应缓存。写后 `WriteReadback` 为 `Pending`，同一连接和原节点首次有效读回后才比较结果，无额外通信。读回相等无法证明设备已执行动作。
 
-多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+## 多点订阅与模板默认值
+
+下方新建连接的 C# 和 XML 示例都显式开启自动分组并限长 32。直接构造连接或加载旧 XML 时，缺少开关仍为 `false`，缺少长度仍为 `0`。加载已有文件时保留原设置。
+
+如需迁移已有单连接配置 `line`，先核对设备可读范围，在首次 `StartPolling` 前设置以下两项。临时回退时先停止轮询，再把开关设为 `false`。
 
 ```csharp
 var connection = line.Connection[0];
@@ -14,7 +18,7 @@ connection.AutoGroupPolling = true;
 connection.MaxPollingGroupLength = 32;
 ```
 
-32 表示每段最多 32 字节，最多可合并 16 个连续 INT。请按设备上限调整。2.4.1 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+32 表示每段最多 32 字节，最多可合并 16 个连续 INT。请按设备上限调整。使用 XML 时，在目标 `<Connection>` 内配置以下两项。
 
 ```xml
 <AutoGroupPolling>true</AutoGroupPolling>
@@ -44,10 +48,10 @@ connection.MaxPollingGroupLength = 32;
 ```bash
 dotnet new console -n S7NetDemo -f net8.0
 cd S7NetDemo
-dotnet add package MasterServer.Lib.Plc.S7Net --version 2.4.1
+dotnet add package MasterServer.Lib.Plc.S7Net --version 2.5.0
 ```
 
-NuGet 会一并还原 PLC 核心库和 S7netplus 0.20.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.1。
+NuGet 会一并还原 PLC 核心库和 S7netplus 0.20.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.5.0。
 
 ## 2. 先在本机验证配置
 
@@ -65,6 +69,7 @@ var line = fromXml ? PlcConfig.LoadFile<Line>("line.xml", "S7Net") : new Line
         new S7ConnectInfo
         {
             Id = "line1", TimeOut = 5000, ReConnectSeconds = 2,
+            AutoGroupPolling = true, MaxPollingGroupLength = 32,
             Address = "127.0.0.1", Port = 102, CpuType = S7.Net.CpuType.S71200,
             Rack = 0, Slot = 1
         }
@@ -135,6 +140,8 @@ public sealed class Line : BasePlcConfig
     <Slot>1</Slot>
     <TimeOut>5000</TimeOut>
     <ReConnectSeconds>2</ReConnectSeconds>
+    <AutoGroupPolling>true</AutoGroupPolling>
+    <MaxPollingGroupLength>32</MaxPollingGroupLength>
   </Connection>
   <Speed xsi:type="S7ItemOfInt16" Name="Speed" Addr = "2" />
   <Counts xsi:type="S7ArrayOfInt16" Addr = "10">
@@ -191,4 +198,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.4.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.4.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.5.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.5.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.S7Net/2.5.0/ContactOwners)

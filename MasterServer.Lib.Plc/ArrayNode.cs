@@ -2,7 +2,6 @@
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using System.Threading;
 using System.Threading.Tasks;
 using System.Xml.Serialization;
 using System.Reactive.Linq;
@@ -19,10 +18,27 @@ namespace MasterServer.Lib.Plc
         // Reactive相关字段
         private readonly Subject<ArrayChangeInfo<T>> _arrayChangeInfoSubject = new Subject<ArrayChangeInfo<T>>();
 
-        private readonly Polling<T[]> _polling = new Polling<T[]>();
+        private readonly Polling<T[]> _polling;
         private static readonly ILogger Logger = LogProvider.CreateLogger<ArrayNode<T>>();
         private T[] _lastData = new T[0];
-        private volatile Thread _pollUpdateThread;
+        // 保留同步虚方法 UpdateDataItems 的签名。嵌套读写退出时恢复外层操作。
+        [ThreadStatic]
+        private static (ArrayNode<T> Owner, CacheUpdate Update, bool Write) _currentUpdate;
+
+        /// <summary>创建未绑定的数组节点。</summary>
+        protected ArrayNode()
+        {
+            _polling = new Polling<T[]>(update =>
+            {
+                if (DataItems == null) return;
+                foreach (var item in DataItems) item?.CommitPollFailure(update);
+            });
+        }
+
+        /// <summary>【推荐】按 DataItems 顺序取得各子项状态，不访问设备。各项分别取快照，无法保证整表同时采集。</summary>
+        /// <returns>各子项的状态，未配置子项时返回空数组。</returns>
+        public PlcPointState<T>[] GetStates() =>
+            DataItems?.Select(item => item.GetState()).ToArray() ?? Array.Empty<PlcPointState<T>>();
 
         /// <summary>按名称精确匹配第一个子项，未找到时返回 null。重复名称可用 Validate 检查。</summary>
         /// <param name="name">子项名称，区分大小写。</param>
@@ -275,6 +291,9 @@ namespace MasterServer.Lib.Plc
 
         internal virtual PollRange CreatePollRange() => null;
 
+        object IPlcNode.ReadbackAddress => ReadbackAddress;
+        internal virtual object ReadbackAddress => Addr;
+
         private static T[] Slice(Array values, int offset, int count)
         {
             if (values.Length == count) return (T[])values;
@@ -305,10 +324,32 @@ namespace MasterServer.Lib.Plc
         /// <summary>【高级】驱动成功读取后提交缓存。轮询期间由采集流程确认样本有效后提交。</summary>
         /// <param name="value">本次读取的数据。</param>
         /// <returns>原样返回传入的读数。</returns>
-        protected internal T[] CacheRead(T[] value)
+        protected internal T[] CacheRead(T[] value) => CacheRead(value, CaptureRead(null));
+
+        internal CacheUpdate CaptureRead(ConnectInfo connection) => _polling.CaptureRead(connection);
+
+        internal T[] CacheRead(T[] value, CacheUpdate update)
         {
-            if (!_polling.IsSampling) UpdateDataItems(value);
+            if (update.Order != 0) ApplyUpdate(value, update, false);
             return value;
+        }
+
+        internal void CommitWrite(T[] data, ConnectInfo connection, bool updateCache)
+        {
+            var update = new CacheUpdate(connection);
+            if (updateCache) ApplyUpdate(data, update, true);
+            else
+                foreach (var item in DataItems)
+                    if (item.Index >= 0 && item.Index < data.Length)
+                        item.CommitWrite(data[item.Index], update, this, false);
+        }
+
+        private void ApplyUpdate(T[] data, CacheUpdate update, bool write)
+        {
+            var previous = _currentUpdate;
+            _currentUpdate = (this, update, write);
+            try { UpdateDataItems(data); }
+            finally { _currentUpdate = previous; }
         }
 
         /// <summary>【高级】处理成功的轮询读数，更新缓存并按变化情况通知订阅者。</summary>
@@ -316,11 +357,8 @@ namespace MasterServer.Lib.Plc
         protected virtual void OnDataReceived(T[] newData)
         {
             // Notifications describe the sample, even if a newer read owns a child cache.
-            // Preserve the virtual hook. Only this call uses the poll's order, not
-            // concurrent reads or reads from the child/parent notification callbacks.
-            _pollUpdateThread = Thread.CurrentThread;
-            try { UpdateDataItems(newData); }
-            finally { _pollUpdateThread = null; }
+            var update = _polling.Publication;
+            ApplyUpdate(newData, update.Order == 0 ? new CacheUpdate(null) : update, false);
             if (ArraysEqual(_lastData, newData)) return;
             var change = CreateArrayChangeInfo(_lastData, newData);
             _lastData = change.NewArray.ToArray();
@@ -353,11 +391,14 @@ namespace MasterServer.Lib.Plc
         protected virtual void UpdateDataItems(T[] data)
         {
             if (DataItems == null || data == null) return;
-            long order = _pollUpdateThread == Thread.CurrentThread ? _polling.PublicationOrder : 0;
-            if (order == 0) order = CacheOrder.Next();
+            bool scoped = ReferenceEquals(_currentUpdate.Owner, this);
+            var update = scoped ? _currentUpdate.Update : new CacheUpdate(null);
             foreach (var item in DataItems)
-                if (item.Index >= 0 && item.Index < data.Length)
-                    item.CommitData(data[item.Index], order);
+            {
+                if (item.Index < 0 || item.Index >= data.Length) continue;
+                if (scoped && _currentUpdate.Write) item.CommitWrite(data[item.Index], update, this, true);
+                else item.CommitRead(data[item.Index], update, this);
+            }
         }
 
         /// <summary>【高级】按位置比较数组元素。</summary>

@@ -33,8 +33,9 @@ namespace MasterServer.Lib.Plc.S7Net
                 throw new ArgumentOutOfRangeException(nameof(Addr));
 
             var result = S7Connector.Instance.Execute((S7ConnectInfo)connection, plc =>
-                plc.Read(DataType, DB, start, S7TypeHelper.GetVarType<T>(), Length));
-            return CacheRead(Decode(result, Length));
+                (Values: plc.Read(DataType, DB, start, S7TypeHelper.GetVarType<T>(), Length),
+                 Update: CaptureRead(connection)));
+            return CacheRead(Decode(result.Values, Length), result.Update);
         }
 
         internal override void ValidateAddress(PlcValidation checks, string path)
@@ -45,6 +46,8 @@ namespace MasterServer.Lib.Plc.S7Net
 
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(S7ConnectInfo);
+
+        internal override object ReadbackAddress => (DataType, DB, Addr);
 
         internal override PollRange CreatePollRange() => GetType() == typeof(S7Array<T>)
             ? S7TypeHelper.CreateRange<T>((S7ConnectInfo)ResolveConnection(), DataType, DB, Addr, DataItems?.Count ?? 0) : null;
@@ -75,7 +78,7 @@ namespace MasterServer.Lib.Plc.S7Net
                             (offset, bit, value) => plc.WriteBit(DataType, DB, offset, bit, value));
                     else
                         plc.Write(DataType, DB, start, data);
-                    UpdateDataItems(data);
+                    CommitWrite(data, connection, updateCache: true);
                     return true;
                 });
             }

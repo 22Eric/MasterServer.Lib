@@ -1,12 +1,16 @@
 # MasterServer.Lib.Plc.ModbusRtu
 
-**Modbus RTU 串口主站 · 2.4.1 · .NET Standard 2.0**
+**Modbus RTU 串口主站 · 2.5.0 · .NET Standard 2.0**
 
 分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
 
-## 2.4.1 多点订阅推荐用法
+**2.5.0 点位状态与读回**　配套使用同版本核心库和驱动，可用 `point.GetState()` 或 `array.GetStates()` 查看最近成功读数、轮询质量及写入记录。`GetFreshness(TimeSpan.FromSeconds(3))` 按最近成功读取时间判断是否已满 3 秒。Modbus RTU 写成功保留原缓存。写后 `WriteReadback` 为 `Pending`，同一连接和原节点首次有效读回后才比较结果，无额外通信。读回相等无法证明设备已执行动作。
 
-多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+## 多点订阅与模板默认值
+
+下方新建连接的 C# 和 XML 示例都显式开启自动分组并限长 32。直接构造连接或加载旧 XML 时，缺少开关仍为 `false`，缺少长度仍为 `0`。加载已有文件时保留原设置。
+
+如需迁移已有单连接配置 `line`，先核对设备可读范围，在首次 `StartPolling` 前设置以下两项。临时回退时先停止轮询，再把开关设为 `false`。
 
 ```csharp
 var connection = line.Connection[0];
@@ -14,16 +18,16 @@ connection.AutoGroupPolling = true;
 connection.MaxPollingGroupLength = 32;
 ```
 
-32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。2.4.1 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。使用 XML 时，在目标 `<Connection>` 内配置以下两项。
 
 ```xml
 <AutoGroupPolling>true</AutoGroupPolling>
 <MaxPollingGroupLength>32</MaxPollingGroupLength>
 ```
 
-同一串口连接实例和站号下，合并相同周期、相同类型的连续点位或数组。每段最多 100 个保持寄存器或 2,000 个线圈。500 个连续 Int16 按默认分段读遍一次需传输 1,065 字节，仍需预留传输和应答时间。
+同一串口连接实例和站号下，合并相同周期、相同类型的连续点位或数组。驱动上限为 100 个保持寄存器或 2,000 个线圈。500 个连续 Int16 单点按驱动上限读遍一次需传输 1,065 字节，仍需预留传输和应答时间。
 
-按上述设置， 500 个连续 Int16 需 16 帧，共 1,208 字节。零或省略时沿用驱动上限，不能通过该设置提高驱动上限。单个数组本身过长时请手动拆分。
+按模板限长 32，500 个连续 Int16 单点需 16 帧，共 1,208 字节。零或省略时沿用驱动上限，不能通过该设置提高驱动上限。单个数组本身过长时请手动拆分。
 
 启用自动分组时，同一连接上的分段读取与手动读写按入队顺序执行。已开始的通信不会被打断。
 
@@ -32,6 +36,8 @@ connection.MaxPollingGroupLength = 32;
 ## 配置与读写
 
 本包附带中文 XML 智能提示。例如 SlaveId 提示站号范围，Parity 和 StopBits 提示可选值。点位由同版 Modbus 包提供。
+
+RTU 与 TCP 共用 Modbus 转换器。`BoolConvert`、`FloatConvert`、`IntConvert` 查询寄存器数时推荐使用 `GetLength()`。旧的 `GetDataLength()` 继续可用，是否废弃留待后续评审。
 
 使用 `PlcConfig.LoadFile<Line>("line.xml", "ModbusRtu")` 可以一步加载、校验并绑定点位。默认离线检查站号 1 至 247、串口名、波特率、数据位、校验位、停止位及完整读取范围。校验不会打开串口。配置错误见 `PlcConfigException.Errors` 的 Path 和 Message。代码构造的对象可先调用 `line.Validate()`。手动注册、显式连接、原读写入口继续可用。数组用 `line.Counts.ReadResult()`，只有成功时才使用 Value。
 
@@ -44,10 +50,10 @@ connection.MaxPollingGroupLength = 32;
 ```bash
 dotnet new console -n ModbusRtuDemo -f net8.0
 cd ModbusRtuDemo
-dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.4.1
+dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.5.0
 ```
 
-NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.1。
+NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.5.0。
 
 ## 2. 先在本机验证配置
 
@@ -66,6 +72,7 @@ var line = fromXml ? PlcConfig.LoadFile<Line>("line.xml", "ModbusRtu") : new Lin
         new ModbusRtuConnectInfo
         {
             Id = "line1", TimeOut = 5000, ReConnectSeconds = 2,
+            AutoGroupPolling = true, MaxPollingGroupLength = 32,
             PortName = "COM3", BaudRate = 19200, DataBits = 8,
             Parity = "None", StopBits = "One", SlaveId = "1"
         }
@@ -138,6 +145,8 @@ public sealed class Line : BasePlcConfig
     <Endian>0</Endian>
     <TimeOut>5000</TimeOut>
     <ReConnectSeconds>2</ReConnectSeconds>
+    <AutoGroupPolling>true</AutoGroupPolling>
+    <MaxPollingGroupLength>32</MaxPollingGroupLength>
   </Connection>
   <Speed xsi:type="ModbusItemOfInt16" Name="Speed" Addr = "0" />
   <Counts xsi:type="ModbusArrayOfInt16" Addr = "10">
@@ -194,4 +203,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.4.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.5.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.5.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.5.0/ContactOwners)

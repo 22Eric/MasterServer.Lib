@@ -158,6 +158,10 @@ public class ModbusFieldTests
         ExerciseAsync("PLC_FIELD_SECONDS", fragmented: false);
 
     [TestMethod]
+    public Task TemplateLimitKeepsStateAndReadbackAcrossOutages() =>
+        ExerciseAsync("PLC_TEMPLATE_SECONDS", fragmented: false, limit: 32);
+
+    [TestMethod]
     public Task FragmentedSubscriptionsKeepTheirCacheAndRecoverUnderConcurrentWrites() =>
         ExerciseAsync("PLC_FRAGMENTED_SECONDS", fragmented: true);
 
@@ -194,7 +198,15 @@ public class ModbusFieldTests
         device.Connection.MaxPollingGroupLength = limit;
         using var table = new ModbusFieldTable(device, timed, fragmented);
         Assert.AreEqual(500, table.Points);
-        Assert.AreEqual(limit != 0 ? 95 : fragmented ? 89 : 22, device.SegmentCount);
+        int expectedSegments = (fragmented, limit) switch
+        {
+            (false, 0) => 22,
+            (false, 32) => 5 + 11 + 15,
+            (true, 0) => 89,
+            (true, 16) => 95,
+            _ => throw new InvalidOperationException("未定义该模拟点表的期望分段数。")
+        };
+        Assert.AreEqual(expectedSegments, device.SegmentCount);
         using var finish = new CancellationTokenSource();
         var writers = new[] { new Writer(0), new Writer(1) };
         using var process = Process.GetCurrentProcess();
@@ -354,6 +366,7 @@ public class ModbusFieldTests
                     return command.Write(connection, value);
                 });
                 long sent = Stopwatch.GetTimestamp();
+                if (ok) Assert.AreEqual(PlcWriteReadback.Pending, command.GetState().WriteReadback);
                 ushort actual;
                 while (!command.TryRead(connection, out actual))
                 {
@@ -366,6 +379,12 @@ public class ModbusFieldTests
                 Assert.AreEqual(actual, command.Data);
                 if (ok)
                 {
+                    var state = command.GetState();
+                    Assert.AreEqual(PlcWriteReadback.Matched, state.WriteReadback);
+                    Assert.AreEqual(value, state.LastWriteValue);
+                    Assert.AreEqual(actual, state.ReadbackValue);
+                    Assert.IsNotNull(state.ReadbackAt);
+                    Assert.AreEqual(state.LastReadAt, state.ReadbackAt);
                     last = value;
                     write.Add(started, sent);
                     verified.Add(started);

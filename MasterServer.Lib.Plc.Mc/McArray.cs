@@ -42,7 +42,8 @@ namespace MasterServer.Lib.Plc.Mc
         /// <returns>本次成功读取的值。</returns>
         protected override T[] ReadChecked(ConnectInfo connection)
         {
-            return CacheRead(McBatch.Read<T>(connection, Addr, Length));
+            var result = McBatch.Read<T>(connection, Addr, Length, CaptureRead);
+            return CacheRead(result.Values, result.Update);
         }
 
         /// <summary>将从起始位置开始的连续数据写入设备。写入后如需确认，请重新读取。</summary>
@@ -55,7 +56,12 @@ namespace MasterServer.Lib.Plc.Mc
             try
             {
                 var address = McAddressParser.ParseRange<T>(Addr, Length);
-                return McConnector.Instance.Execute(connection, client => WriteArrayToClient(client, address, data));
+                return McConnector.Instance.Execute(connection, client =>
+                {
+                    if (!WriteArrayToClient(client, address, data)) return false;
+                    CommitWrite(data, connection, updateCache: false);
+                    return true;
+                });
             }
             catch (Exception ex)
             {

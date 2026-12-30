@@ -1,12 +1,16 @@
 # MasterServer.Lib.Plc.Modbus
 
-**Modbus TCP 客户端 · 2.4.1 · .NET Standard 2.0**
+**Modbus TCP 客户端 · 2.5.0 · .NET Standard 2.0**
 
 分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
 
-## 2.4.1 多点订阅推荐用法
+**2.5.0 点位状态与读回**　配套使用同版本核心库和驱动，可用 `point.GetState()` 或 `array.GetStates()` 查看最近成功读数、轮询质量及写入记录。`GetFreshness(TimeSpan.FromSeconds(3))` 按最近成功读取时间判断是否已满 3 秒。Modbus TCP 写成功保留原缓存。写后 `WriteReadback` 为 `Pending`，同一连接和原节点首次有效读回后才比较结果，无额外通信。读回相等无法证明设备已执行动作。
 
-多点订阅推荐在确认设备允许的连续读取范围后，按连接开启自动分组。以下以已绑定的单连接配置 `line` 为例，在首次 `StartPolling` 前设置。原有订阅代码无需改动。
+## 多点订阅与模板默认值
+
+下方新建连接的 C# 和 XML 示例都显式开启自动分组并限长 32。直接构造连接或加载旧 XML 时，缺少开关仍为 `false`，缺少长度仍为 `0`。加载已有文件时保留原设置。
+
+如需迁移已有单连接配置 `line`，先核对设备可读范围，在首次 `StartPolling` 前设置以下两项。临时回退时先停止轮询，再把开关设为 `false`。
 
 ```csharp
 var connection = line.Connection[0];
@@ -14,16 +18,16 @@ connection.AutoGroupPolling = true;
 connection.MaxPollingGroupLength = 32;
 ```
 
-32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。2.4.1 默认关闭分组，长度默认为零，表示沿用驱动上限。也可在对应的 `<Connection>` 中配置。
+32 表示每段最多 32 个保持寄存器或 32 个线圈。请按设备上限调整。使用 XML 时，在目标 `<Connection>` 内配置以下两项。
 
 ```xml
 <AutoGroupPolling>true</AutoGroupPolling>
 <MaxPollingGroupLength>32</MaxPollingGroupLength>
 ```
 
-相同站号、类型、周期和字节序的相邻点位或数组可共享一次读取。每段最多 100 个保持寄存器或 2,000 个线圈。只合并完整节点，字符串和超过上限的数组按原方式读取。500 个连续 Int16 可保留 500 个单点订阅，按默认上限稳定后每轮 5 次读取。
+相同站号、类型、周期和字节序的相邻点位或数组可共享一次读取。驱动上限为 100 个保持寄存器或 2,000 个线圈。只合并完整节点，字符串和超过上限的数组按原方式读取。500 个连续 Int16 单点按模板限长 32 分为 16 段，按驱动上限分为 5 段。
 
-例如设备限读 32 个寄存器，采用上述设置时，两个相邻的 20 元素 Int16 数组会分别读取。保持默认值零时会合成 40 个寄存器，被该设备拒绝。上限按保持寄存器或线圈数计算，同一连接两类读取使用同一配置值。单个数组本身过长时仍需手动拆分。修改前请停止轮询。
+例如设备限读 32 个寄存器，采用上述设置时，两个相邻的 20 元素 Int16 数组会分别读取。启用分组且长度为零或省略时，按驱动上限合成 40 个寄存器，会被该设备拒绝。同一连接两类读取使用同一配置值。单个数组本身过长时仍需手动拆分。修改前请停止轮询。
 
 启用自动分组时，同一连接上的分段读取与手动读写按入队顺序执行。已开始的通信不会被打断。
 
@@ -31,7 +35,15 @@ connection.MaxPollingGroupLength = 32;
 
 ## 配置与读写
 
-本包附带中文 XML 智能提示。例如 GetLength 提示每个值占用的寄存器数。读取字符串时按 Length 指定寄存器数量。
+本包附带中文 XML 智能提示。查询每个值占用的寄存器数，推荐使用 `IDataConverter.GetLength()`。读取字符串时按 `Length` 指定寄存器数量。
+
+| 保留的旧方法 | 推荐调用 | 寄存器数 |
+| --- | --- | --- |
+| `BoolConvert.GetDataLength()` | `BoolConvert.GetLength()` | 1 |
+| `FloatConvert.GetDataLength()` | `FloatConvert.GetLength()` | 2 |
+| `IntConvert.GetDataLength()` | `IntConvert.GetLength()` | 2 |
+
+以上三项在 2.4.1 已可直接改用同一实例的 `GetLength()`。2.5.0 保留旧方法，不新增编译警告。后续版本将逐项评估是否废弃，尚未确定废弃或移除日期。
 
 使用 `PlcConfig.LoadFile<Line>("line.xml", "Modbus")` 可以一步加载、校验并绑定点位。默认离线检查TCP 的 IP、端口、站号、字节序以及完整寄存器或线圈范围。起始地址 65535 不能放下一个 Int32。配置错误见 `PlcConfigException.Errors` 的 Path 和 Message。代码构造的对象可先调用 `line.Validate()`。手动注册、显式连接、原读写入口继续可用。数组用 `line.Counts.ReadResult()`，只有成功时才使用 Value。
 
@@ -44,10 +56,10 @@ connection.MaxPollingGroupLength = 32;
 ```bash
 dotnet new console -n ModbusDemo -f net8.0
 cd ModbusDemo
-dotnet add package MasterServer.Lib.Plc.Modbus --version 2.4.1
+dotnet add package MasterServer.Lib.Plc.Modbus --version 2.5.0
 ```
 
-NuGet 会一并还原 PLC 核心库和 NModbus 3.0.83。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.4.1。
+NuGet 会一并还原 PLC 核心库和 NModbus 3.0.83。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.5.0。
 
 ## 2. 先在本机验证配置
 
@@ -65,6 +77,7 @@ var line = fromXml ? PlcConfig.LoadFile<Line>("line.xml", "Modbus") : new Line
         new ModbusConnectInfo
         {
             Id = "line1", TimeOut = 5000, ReConnectSeconds = 2,
+            AutoGroupPolling = true, MaxPollingGroupLength = 32,
             Address = "127.0.0.1", Port = 502, SlaveId = "1"
         }
     },
@@ -133,6 +146,8 @@ public sealed class Line : BasePlcConfig
     <Endian>0</Endian>
     <TimeOut>5000</TimeOut>
     <ReConnectSeconds>2</ReConnectSeconds>
+    <AutoGroupPolling>true</AutoGroupPolling>
+    <MaxPollingGroupLength>32</MaxPollingGroupLength>
   </Connection>
   <Speed xsi:type="ModbusItemOfInt16" Name="Speed" Addr = "0" />
   <Counts xsi:type="ModbusArrayOfInt16" Addr = "10">
@@ -177,7 +192,7 @@ dotnet run -- --watch
 
 按同一连接、站号、数据区、类型和刷新要求划分连续可读段。假设有 500 个相邻的 `short`，每个占一个保持寄存器。100 组各读 5 个需要 100 次请求，5 组各读 100 个只需 5 次。一个 500 项数组也会分成 5 次请求，整次读取期间占用会话，任一段失败时本轮数组读取失败。设备允许的长度更小时请缩小数组。不同站号、线圈与寄存器、不可读间隔要分开。
 
-在上面的示例中，只对 `counts` 调用 `StartPolling`，需要 A 的数值变化时订阅 `counts["A"].DataChanged`。每轮采样和质量用 `counts.Samples`。2.3.0 和关闭自动分组的 2.4.1 会分别读取各个单点或数组。
+在上面的示例中，只对 `counts` 调用 `StartPolling`，需要 A 的数值变化时订阅 `counts["A"].DataChanged`。每轮采样和质量用 `counts.Samples`。2.3.0 和关闭自动分组的 2.5.0 会分别读取各个单点或数组。
 
 ## 5. 写入与排错
 
@@ -190,4 +205,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.4.1](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.4.1) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.4.1/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.5.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.5.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Modbus/2.5.0/ContactOwners)

@@ -8,6 +8,8 @@
     <Slot>1</Slot>
     <TimeOut>5000</TimeOut>
     <ReConnectSeconds>2</ReConnectSeconds>
+    <AutoGroupPolling>true</AutoGroupPolling>
+    <MaxPollingGroupLength>32</MaxPollingGroupLength>
   </Connection>
   <Speed xsi:type="S7ItemOfInt16" Name="Speed" Addr = "2" />
   <Counts xsi:type="S7ArrayOfInt16" Addr = "10">

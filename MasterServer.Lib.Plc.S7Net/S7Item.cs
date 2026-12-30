@@ -51,6 +51,8 @@ namespace MasterServer.Lib.Plc.S7Net
         /// <summary>【高级】驱动要求的连接类型。基类默认不限制类型。</summary>
         protected override Type ConnectionType => typeof(S7ConnectInfo);
 
+        internal override object ReadbackAddress => (DataType, DB, Addr, BitAdr, Length);
+
         internal override PollRange CreatePollRange() => GetType() == typeof(S7Item<T>)
             ? S7TypeHelper.CreateRange<T>((S7ConnectInfo)ResolveConnection(), DataType, DB, Addr, 1, BitAdr) : null;
 
@@ -67,11 +69,13 @@ namespace MasterServer.Lib.Plc.S7Net
         protected override T ReadChecked(ConnectInfo connection)
         {
             if (!ValidAddress(out int start)) throw new ArgumentOutOfRangeException(nameof(Addr));
-            var result = S7Connector.Instance.Execute((S7ConnectInfo)connection, plc =>
-                plc.Read(DataType, DB, start, S7TypeHelper.GetVarType<T>(),
-                    typeof(T) == typeof(string) ? Length : 1, typeof(T) == typeof(bool) ? (byte)BitAdr : (byte)0));
-            if (result == null) throw new InvalidOperationException("S7 未返回数据");
-            return CacheRead((T)Convert.ChangeType(result, typeof(T)));
+            return S7Connector.Instance.Execute((S7ConnectInfo)connection, plc =>
+            {
+                var result = plc.Read(DataType, DB, start, S7TypeHelper.GetVarType<T>(),
+                    typeof(T) == typeof(string) ? Length : 1, typeof(T) == typeof(bool) ? (byte)BitAdr : (byte)0);
+                if (result == null) throw new InvalidOperationException("S7 未返回数据");
+                return CacheRead((T)Convert.ChangeType(result, typeof(T)), connection);
+            });
         }
 
         /// <summary>将指定值写入设备。写入后如需确认，请重新读取。</summary>
@@ -93,7 +97,7 @@ namespace MasterServer.Lib.Plc.S7Net
                         plc.WriteBytes(DataType, DB, start, S7.Net.Types.S7String.ToByteArray(Convert.ToString(value), Length));
                     else
                         plc.Write(DataType, DB, start, value);
-                    Data = value;
+                    CommitWrite(value, new CacheUpdate(connection), this, updateCache: true);
                     return true;
                 });
             }

@@ -25,6 +25,8 @@ namespace MasterServer.Lib.Plc.S7Net
         [XmlElement]
         public short Slot { get; set; } = 1;
 
+        internal override object ReadbackEndpoint => (Address, Port, CpuType, Rack, Slot);
+
         internal override void ValidateSettings(PlcValidation checks, string path)
         {
             checks.CheckNetwork(this, Port, path);

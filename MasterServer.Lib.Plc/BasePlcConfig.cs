@@ -9,6 +9,7 @@ namespace MasterServer.Lib.Plc
 {
     internal interface IPlcNode
     {
+        object ReadbackAddress { get; }
         void Bind(BasePlcConfig config, string propertyName);
         void Validate(BasePlcConfig config, PlcValidation checks, string path);
         Task StopPollingAsync();

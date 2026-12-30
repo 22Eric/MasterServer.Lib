@@ -177,6 +177,9 @@ public class ModbusGroupTests
         CollectionAssert.AreEqual(new[] { (20, 3), (20, 1), (21, 2) }, Master.Requests);
         Assert.AreEqual((short)72, array.DataItems[0].Data);
         Assert.AreEqual((short)73, array.DataItems[1].Data);
+        Assert.AreEqual((short)72, array.GetStates()[0].LastReadValue);
+        Assert.AreEqual(point.GetState().LastPollAt, array.GetStates()[1].LastPollAt);
+        Assert.AreEqual(PlcWriteReadback.Pending, point.GetState().WriteReadback);
         Assert.AreEqual((short)11, point.Data);
         Assert.AreEqual(0, device.Groups.Count);
     }

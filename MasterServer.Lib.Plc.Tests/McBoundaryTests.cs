@@ -71,11 +71,13 @@ public class McBoundaryTests
                     await stream.WriteAsync(header.Concat(new byte[2]).ToArray(), token);
                     Assert.IsTrue(await write.WaitAsync(token));
                     Assert.AreEqual(value, item.Data);
+                    Assert.AreEqual(PlcWriteReadback.Pending, item.GetState().WriteReadback);
 
                     var read = Task.Run(() => item.ReadResult(connection));
                     await McCompatibilityTests.Exchange(stream, token, subheader,
                         [1, 4, 0, 0, 230, 0, 0, 0xa8, (byte)words, 0], memory[..^2]);
                     Assert.AreEqual(value, (await read.WaitAsync(token)).Value);
+                    Assert.AreEqual(PlcWriteReadback.Matched, item.GetState().WriteReadback);
                 }
             }
         }

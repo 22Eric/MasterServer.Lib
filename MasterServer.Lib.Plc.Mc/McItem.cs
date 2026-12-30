@@ -44,9 +44,12 @@ namespace MasterServer.Lib.Plc.Mc
         {
             var length = Length;
             var address = McAddressParser.ParseRange<T>(Addr, typeof(T) == typeof(string) ? length : 1);
-            var result = McConnector.Instance.Execute(connection, client => ReadValueFromClient(client, address, length));
-            if (result == null) throw new InvalidOperationException("MC 未返回数据");
-            return CacheRead(result);
+            return McConnector.Instance.Execute(connection, client =>
+            {
+                var result = ReadValueFromClient(client, address, length);
+                if (result == null) throw new InvalidOperationException("MC 未返回数据");
+                return CacheRead(result, connection);
+            });
         }
 
         /// <summary>将指定值写入设备。字符串按 Length 字写满，短串补零，拒绝内嵌空字符。写入后如需确认，请重新读取。</summary>
@@ -59,25 +62,24 @@ namespace MasterServer.Lib.Plc.Mc
             {
                 var length = Length;
                 var address = McAddressParser.ParseRange<T>(Addr, typeof(T) == typeof(string) ? length : 1);
-                bool result;
+                ushort[] words = null;
                 if (typeof(T) == typeof(string))
                 {
                     var text = value as string;
                     if (!FitsString(text, length)) return false;
                     // WriteString 会在满容量时追加零字。固定字数写入并清空旧字符串尾部。
                     var bytes = StringEncoding.GetBytes(text);
-                    var words = new ushort[length];
+                    words = new ushort[length];
                     for (int i = 0; i < bytes.Length; i++)
                         words[i / 2] |= (ushort)(bytes[i] << (8 * (i % 2)));
-                    result = McConnector.Instance.Execute(connection, client =>
-                    {
-                        client.BatchWriteUInt16(address.Prefix, address.Address, words);
-                        return true;
-                    });
                 }
-                else result = McConnector.Instance.Execute(connection, client => WriteValueToClient(client, address, value));
-                if (result) Data = value;
-                return result;
+                return McConnector.Instance.Execute(connection, client =>
+                {
+                    if (words != null) client.BatchWriteUInt16(address.Prefix, address.Address, words);
+                    else if (!WriteValueToClient(client, address, value)) return false;
+                    CommitWrite(value, new CacheUpdate(connection), this, updateCache: true);
+                    return true;
+                });
             }
             catch (Exception ex)
             {

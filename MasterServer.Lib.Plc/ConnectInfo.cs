@@ -16,6 +16,9 @@ namespace MasterServer.Lib.Plc
 
         internal virtual void ValidateSettings(PlcValidation checks, string path) { }
 
+        // 连接实例可在停止后重新配置。读回必须仍指向写入时的设备。
+        internal virtual object ReadbackEndpoint => Address;
+
         internal int TimeoutMilliseconds => TimeOut == 0 ? 5000 : checked((int)TimeOut);
 
         /// <summary>连接标识，须与点位的 ConnectionId 大小写一致。</summary>

@@ -2,6 +2,8 @@
 
 本项目沿用 AutomationLib 中采用 MIT 的代码。原作者署名为 `Copyright (c) 2024 xingbinggong`，后续修改署名为 `Copyright (c) 2025-2026 dengjianhua (modifications)`。完整条款见随附的 [LICENSE](LICENSE)。本声明适用于下表所列九个库，未覆盖其他驱动、旧版工具或历史二进制文件。
 
+PLC-06 点位状态与读回比较由核心库和现有驱动实现，沿用下表所列 SDK，未引入第三方源码或新依赖。
+
 每个候选包只提供本库的程序集，源文件嵌入 DLL 的 Portable PDB。可在支持嵌入源码的 .NET 调试器中查看。表内组件由 NuGet 按依赖关系还原，各自适用其许可。包名省略 `MasterServer.Lib.` 前缀。作者与版本取自直接依赖的清单，许可缺失处另列上游依据。
 
 | 使用方 | 直接依赖与版本 | 作者或版权方 | 许可依据 |
