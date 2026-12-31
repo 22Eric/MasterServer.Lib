@@ -4,12 +4,12 @@
     <TargetFramework>netstandard2.0</TargetFramework>
     <GeneratePackageOnBuild>True</GeneratePackageOnBuild>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <VersionPrefix>2.5.0</VersionPrefix>
+    <VersionPrefix>2.5.1</VersionPrefix>
     <!--版本号-->
     <AssemblyName>MasterServer.Lib.Plc.Mc</AssemblyName>
     <Authors>dengjianhua</Authors>
     <Description>基于 McpX 的三菱 PLC MC 协议驱动，支持单点和连续地址数组读写。</Description>
-    <PackageReleaseNotes>新增点位状态、读数新鲜度和写后首次读回结果。新建模板显式启用分组并限长 32，旧 XML 和代码默认值不变。</PackageReleaseNotes>
+    <PackageReleaseNotes>修复子项读取干扰数组首次读回、旧驱动缓存误刷新读数、Modbus 跨站读回及数组写入期间源数据变化的问题。保留原有 API 和 XML 配置。</PackageReleaseNotes>
 
     <DeterministicSourcePaths>true</DeterministicSourcePaths>
     <ContinuousIntegrationBuild>true</ContinuousIntegrationBuild>

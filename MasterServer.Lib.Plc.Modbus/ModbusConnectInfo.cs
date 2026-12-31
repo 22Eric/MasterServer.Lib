@@ -14,7 +14,7 @@ namespace MasterServer.Lib.Plc.Modbus
         [XmlElement]
         public int Port { get; set; }
 
-        internal override object ReadbackEndpoint => (Address, Port, SlaveId, Endian);
+        internal override object ReadbackEndpoint => (base.ReadbackEndpoint, Port);
 
         internal override void ValidateSettings(PlcValidation checks, string path)
         {

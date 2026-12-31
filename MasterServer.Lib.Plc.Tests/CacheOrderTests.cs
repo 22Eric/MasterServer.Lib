@@ -23,6 +23,38 @@ public class CacheOrderTests
         public override bool Write(ConnectInfo connection, int[] data) => false;
     }
 
+    // S7Net 2.4.1 在写成功后直接调用此虚方法，未经过 CacheRead。
+    private sealed class LegacyArray : Pair
+    {
+        public override bool Write(ConnectInfo connection, int[] data)
+        {
+            UpdateDataItems(data);
+            return true;
+        }
+    }
+
+    [TestMethod]
+    public void LegacyArrayCacheUpdateCannotRefreshReadTime()
+    {
+        using var array = new LegacyArray { DataItems = [new(), new()] };
+        array.InitializeDataItems();
+        Assert.IsTrue(array.Write(null!, [17]));
+        var state = array.GetStates()[0];
+        Assert.AreEqual(17, state.Data);
+        Assert.AreEqual(PlcDataSource.Local, state.Source);
+        Assert.AreEqual(PlcFreshness.Unread, state.GetFreshness(Timeout));
+        Assert.IsNull(state.LastWriteAt);
+        array.Read();
+        var read = array.GetStates()[0];
+        Assert.AreEqual(PlcDataSource.Read, read.Source);
+        Assert.IsNotNull(read.LastReadAt);
+        Assert.IsTrue(array.Write(null!, [18]));
+        state = array.GetStates()[0];
+        Assert.AreEqual(18, state.Data);
+        Assert.AreEqual(read.LastReadAt, state.LastReadAt);
+        Assert.AreEqual(read.LastReadValue, state.LastReadValue);
+    }
+
     [TestMethod]
     public async Task ReentrantReadWinsWithoutChangingNotificationOrder()
     {

@@ -386,7 +386,7 @@ namespace MasterServer.Lib.Plc
             OnReadError(error);
         }
 
-        /// <summary>【高级】按子项索引更新本地缓存，忽略超出本次数据范围的子项。</summary>
+        /// <summary>【高级】按子项索引更新缓存，忽略超出本次数据范围的子项。驱动直接调用只更新本地缓存，成功读取请使用 CacheRead。</summary>
         /// <param name="data">本次读取的数据。</param>
         protected virtual void UpdateDataItems(T[] data)
         {
@@ -396,7 +396,8 @@ namespace MasterServer.Lib.Plc
             foreach (var item in DataItems)
             {
                 if (item.Index < 0 || item.Index >= data.Length) continue;
-                if (scoped && _currentUpdate.Write) item.CommitWrite(data[item.Index], update, this, true);
+                if (!scoped) item.CommitLocal(data[item.Index], update.Order);
+                else if (_currentUpdate.Write) item.CommitWrite(data[item.Index], update, this, true);
                 else item.CommitRead(data[item.Index], update, this);
             }
         }

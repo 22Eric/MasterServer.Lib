@@ -31,7 +31,7 @@ namespace MasterServer.Lib.Plc.ModbusRtu
         [XmlElement]
         public string StopBits { get; set; }
 
-        internal override object ReadbackEndpoint => (PortName, SlaveId, Endian);
+        internal override object ReadbackEndpoint => (base.ReadbackEndpoint, PortName);
 
         internal override void ValidateSettings(PlcValidation checks, string path)
         {

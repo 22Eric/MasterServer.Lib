@@ -20,6 +20,9 @@ namespace MasterServer.Lib.Plc.Modbus.Api
     /// <summary>Modbus TCP 和 RTU 共用的站号及数据转换参数。</summary>
     public abstract class BaseModbusConnectInfo : ConnectInfo
     {
+        // 自定义连接和旧版 RTU 驱动也需要隔离站号及寄存器顺序。
+        internal override object ReadbackEndpoint => (Address, SlaveId, Endian);
+
         /// <summary>十进制从站地址，TCP 接受 0 至 255，RTU 接受 1 至 247。</summary>
         [XmlElement]
         public string SlaveId { get; set; }

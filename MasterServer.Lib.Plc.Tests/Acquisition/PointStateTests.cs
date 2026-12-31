@@ -32,13 +32,38 @@ public class PointStateTests
     }
 
     [TestMethod]
+    public void RtuReadbackRequiresSameSerialPort()
+    {
+        using var wire = new SubscriptionScaleTests.RtuStream();
+        using var master = new ModbusFactory().CreateRtuMaster(wire);
+        var connection = new SubscriptionScaleTests.MemoryRtu { SlaveId = "1", PortName = "A", Master = master };
+        using var item = new ModbusItem<short> { Addr = "0" };
+        Assert.IsTrue(item.Write(connection, 42));
+        connection.PortName = "B";
+        Assert.IsTrue(item.TryRead(connection, out _));
+        Assert.AreEqual(PlcWriteReadback.Pending, item.GetState().WriteReadback);
+        connection.PortName = "A";
+        Assert.IsTrue(item.TryRead(connection, out _));
+        Assert.AreEqual(PlcWriteReadback.Matched, item.GetState().WriteReadback);
+    }
+
+    [TestMethod]
     public async Task S7ArrayWriteUpdatesCacheBeforeReadback()
     {
         await using var device = new S7Loopback([]);
         using var node = new S7Array<short> { Addr = S7Loopback.Command.ToString(), DataItems = [new()] };
         node.InitializeDataItems();
-        Assert.IsTrue(node.Write(device.Connection, [17]));
+        short[] input = [17];
+        device.BeforeReply = () =>
+        {
+            input[0] = 11;
+            return Task.CompletedTask;
+        };
+        Assert.IsTrue(node.Write(device.Connection, input));
+        device.BeforeReply = null;
+        Assert.AreEqual((short)11, input[0]);
         var written = node.GetStates().Single();
+        Assert.AreEqual((short)17, written.LastWriteValue);
         Assert.AreEqual(PlcDataSource.Write, written.Source);
         Assert.AreEqual((short)17, written.Data);
         Assert.IsNull(written.LastReadAt);
