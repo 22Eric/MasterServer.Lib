@@ -13,6 +13,89 @@ public class ModbusTests
     private readonly MemoryConnection _connection = new() { SlaveId = "1" };
     private RecordingMaster Master => (RecordingMaster)_connection.Master;
 
+    [DataTestMethod]
+    [DataRow(false)]
+    [DataRow(true)]
+    public async Task ChildReadDuringSamplePreservesFirstArrayReadback(bool grouped)
+    {
+        _connection.AutoGroupPolling = grouped;
+        using var child = new ModbusItem<short> { Addr = "9" };
+        using var array = new ModbusArray<short>
+        {
+            Addr = "1", DataItems = [child], ParentConfig = new Config { Connection = [_connection] }
+        };
+        array.InitializeDataItems();
+        Assert.IsTrue(array.Write(_connection, [42]));
+        Master.Registers = [23];
+        var done = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var sampled = array.Samples.Subscribe(_ =>
+        {
+            Master.Registers = [99];
+            child.Read(_connection);
+        });
+        using var changed = array.DataChanged.Subscribe(_ => done.TrySetResult());
+        array.StartPolling(TimeSpan.FromMinutes(1));
+        try { await done.Task.WaitAsync(TimeSpan.FromSeconds(5)); }
+        finally { await array.StopPollingAsync(); }
+
+        var state = child.GetState();
+        Assert.AreEqual((short)99, state.Data);
+        Assert.AreEqual((short)99, state.LastReadValue);
+        Assert.AreEqual(true, state.LastPollSucceeded);
+        Assert.AreEqual(PlcWriteReadback.Mismatched, state.WriteReadback);
+        Assert.AreEqual(state.LastPollAt, state.ReadbackAt);
+        Master.Registers = [42];
+        Assert.IsTrue(array.TryRead(_connection, out _));
+        Assert.AreEqual((short)23, child.GetState().ReadbackValue);
+        Assert.AreEqual(PlcWriteReadback.Mismatched, child.GetState().WriteReadback);
+    }
+
+    [TestMethod]
+    public void CustomModbusConnectionRequiresOriginalSlaveAndEndian()
+    {
+        var connection = new CustomConnection { Address = "memory", SlaveId = "1", Master = _connection.Master };
+        using var point = new ModbusItem<short> { Addr = "1" };
+        Assert.IsTrue(point.Write(connection, 42));
+        connection.SlaveId = "2";
+        Assert.IsTrue(point.TryRead(connection, out _));
+        Assert.AreEqual(PlcWriteReadback.Pending, point.GetState().WriteReadback);
+        connection.SlaveId = "1";
+        connection.Endian = ModbusEndian.BigEndian;
+        Assert.IsTrue(point.TryRead(connection, out _));
+        Assert.AreEqual(PlcWriteReadback.Pending, point.GetState().WriteReadback);
+        connection.Endian = ModbusEndian.LittleEndian;
+        Assert.IsTrue(point.TryRead(connection, out _));
+        Assert.AreEqual(PlcWriteReadback.Matched, point.GetState().WriteReadback);
+    }
+
+    [TestMethod]
+    public void RegisterWriteRecordsPayloadEvenWhenCallerReusesBufferBeforeReply()
+    {
+        using var array = ArrayAt<short>("1", 2);
+        short[] input = [42];
+        Master.BeforeWriteReply = () => input[0] = 11;
+        Assert.IsTrue(array.Write(_connection, input));
+        Assert.AreEqual((short)11, input[0]);
+        Assert.AreEqual((ushort)42, Master.Registers.Single());
+        Assert.AreEqual((short)42, array.GetStates()[0].LastWriteValue);
+        Assert.IsNull(array.GetStates()[1].LastWriteAt);
+    }
+
+    [TestMethod]
+    public void CoilWriteUsesOneSnapshotAcrossBlocks()
+    {
+        using var array = ArrayAt<bool>("0", 1969);
+        var input = new bool[1969];
+        input[0] = input[^1] = true;
+        Master.BeforeWriteReply = () => input[0] = input[^1] = false;
+        Assert.IsTrue(array.Write(_connection, input));
+        Assert.AreEqual(2, Master.CoilWrites.Count);
+        Assert.IsTrue(Master.CoilWrites[0][0]);
+        Assert.IsTrue(Master.CoilWrites[1][0]);
+        Assert.IsTrue(array.DataItems[0].GetState().LastWriteValue);
+        Assert.IsTrue(array.DataItems[^1].GetState().LastWriteValue);
+    }
+
     [TestMethod]
     public void FreshnessUsesOnlySuccessfulReadsAndIsIndependentOfCacheAndWrite()
     {
@@ -58,6 +141,10 @@ public class ModbusTests
         item.Addr = "2";
         Assert.AreEqual((short)23, item.Read(_connection));
         item.Addr = "1";
+        _connection.Port++;
+        Assert.IsTrue(item.TryRead(_connection, out _));
+        Assert.AreEqual(PlcWriteReadback.Pending, item.GetState().WriteReadback);
+        _connection.Port--;
         _connection.SlaveId = "2";
         Assert.AreEqual((short)23, item.Read(_connection));
         _connection.SlaveId = "1";
@@ -532,11 +619,19 @@ public class ModbusTests
         public override bool IsConnected() => Online;
     }
 
+    [UseModbusConnector(typeof(MemoryConnector))]
+    private sealed class CustomConnection : BaseModbusConnectInfo
+    {
+        public required IModbusMaster Master { get; init; }
+        public override bool IsConnected() => true;
+    }
+
     private sealed class MemoryConnector : IModbusConnector
     {
         public static MemoryConnector Instance { get; } = new();
         public bool Connected(BaseModbusConnectInfo conn) => conn.IsConnected();
-        public IModbusMaster Connect(BaseModbusConnectInfo conn) => ((MemoryConnection)conn).Master;
+        public IModbusMaster Connect(BaseModbusConnectInfo conn) =>
+            conn is CustomConnection custom ? custom.Master : ((MemoryConnection)conn).Master;
     }
 
     public class RecordingMaster : DispatchProxy
@@ -546,6 +641,8 @@ public class ModbusTests
         public Func<ushort[]>? ReadResponse { get; set; }
         public Func<int, bool[]>? CoilResponse { get; set; }
         public ushort? FailAt { get; set; }
+        public Action? BeforeWriteReply { get; set; }
+        public List<bool[]> CoilWrites { get; } = [];
 
         protected override object? Invoke(MethodInfo? targetMethod, object?[]? args)
         {
@@ -567,6 +664,8 @@ public class ModbusTests
                 Requests.Add((address, ((Array)args[2]!).Length));
                 if (address == FailAt) throw new TimeoutException();
                 if (args[2] is ushort[] words) Registers = words;
+                if (args[2] is bool[] bits) CoilWrites.Add(bits);
+                BeforeWriteReply?.Invoke();
                 return null;
             }
             throw new NotSupportedException(targetMethod.Name);

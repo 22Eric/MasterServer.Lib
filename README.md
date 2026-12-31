@@ -4,6 +4,8 @@ MasterServer.Lib 是一组用于 .NET 自动化应用的类库。本仓库是九
 
 **当前稳定版**　PLC 2.5.0，基础库 2.1.2。九个包均附带中文 XML 智能提示。查看[各包版本和校验值](docs/NUGET-BASELINE.md)。
 
+**源码候选版 PLC 2.5.1，尚未发布。** 修复数组首次读回、旧驱动缓存来源、Modbus 站号核对和数组写入快照问题。API 与 XML 保持兼容，详见[维护记录](ARCHITECTURE.md#plc-06-点位状态修复251)。
+
 **PLC 2.5.0**　用 [`GetState()` 和 `GetStates()`](MasterServer.Lib.Plc/README.md#点位状态与读回) 区分缓存、最近成功读取、轮询质量和写后首次读回。新建模板显式启用分组并限长 32。已有代码与 XML 的缺省值不变。见[综合稳定性验收](docs/PLC-2.5.0-VERIFICATION.md)。
 
 **PLC 2.4.1** 修复 MC 字符串和 D/M 地址边界、隔离分组回调上下文，并提供读取结束时间。升级前请核对 MC 字符串独占的字数，详见[维护记录](ARCHITECTURE.md)。

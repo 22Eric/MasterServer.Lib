@@ -83,6 +83,11 @@ namespace MasterServer.Lib.Plc
             _cacheOrder = order;
         }
 
+        internal void CommitLocal(T value, long order)
+        {
+            lock (_cacheGate) SetCache(value, order, PlcDataSource.Local);
+        }
+
         private void SetQuality(CacheUpdate update, bool good)
         {
             if (update.Order <= _pollOrder) return;
@@ -104,13 +109,15 @@ namespace MasterServer.Lib.Plc
             lock (_cacheGate)
             {
                 if (update.IsPoll) SetQuality(update, true);
-                if (update.Order <= _readOrder) return;
-                _readOrder = update.Order;
-                _state.LastReadAt = update.Completed;
-                _state.LastReadValue = value;
-                SetCache(value, update.Order, PlcDataSource.Read);
+                if (update.Order > _readOrder)
+                {
+                    _readOrder = update.Order;
+                    _state.LastReadAt = update.Completed;
+                    _state.LastReadValue = value;
+                    SetCache(value, update.Order, PlcDataSource.Read);
+                }
 
-                // 子项单读可能指向另一地址，不能替父数组确认。跨连接同值也不能确认。
+                // 较新的子项单读或其他连接读数可占用缓存，但不能取代本次写入的首次有效读回。
                 if (_state.WriteReadback != PlcWriteReadback.Pending || update.Order <= _writeOrder ||
                     !ReferenceEquals(_pending.Connection, update.Connection) || !ReferenceEquals(_pending.Node, node) ||
                     _pending.Index != Index || !Equals(_pending.Address, node.ReadbackAddress) ||

@@ -7,7 +7,7 @@ namespace MasterServer.Lib.Plc
     {
         /// <summary>尚未设置缓存。</summary>
         None,
-        /// <summary>直接对 Data 赋值。</summary>
+        /// <summary>直接对 Data 赋值或驱动在读写流程外更新数组缓存。</summary>
         Local,
         /// <summary>成功读取设备，包含手动读取和轮询。</summary>
         Read,

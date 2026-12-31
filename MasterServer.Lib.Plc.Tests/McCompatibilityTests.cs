@@ -91,9 +91,12 @@ public class McCompatibilityTests
             CollectionAssert.AreEqual(new short[] { 1, -2 }, await batch.WaitAsync(token));
             Assert.AreEqual((short)-2, array.DataItems[1].Data);
 
-            var prefix = Task.Run(() => array.Write(info, [9]));
-            await Exchange(stream, token, subheader, [1, 0x14, 0, 0, 210, 0, 0, 0xA8, 1, 0, 9, 0], []);
+            short[] input = [9];
+            var prefix = Task.Run(() => array.Write(info, input));
+            await Exchange(stream, token, subheader, [1, 0x14, 0, 0, 210, 0, 0, 0xA8, 1, 0, 9, 0], [],
+                () => input[0] = 11);
             Assert.IsTrue(await prefix.WaitAsync(token));
+            Assert.AreEqual((short)9, array.GetStates()[0].LastWriteValue);
             Assert.AreEqual((short)1, array.DataItems[0].Data);
             Assert.AreEqual(PlcWriteReadback.Pending, array.GetStates()[0].WriteReadback);
             Assert.IsNull(array.GetStates()[1].LastWriteAt);
@@ -145,7 +148,7 @@ public class McCompatibilityTests
 
     // Echo the route and, for 4E, the serial number. Check the command, D address, count and payload.
     internal static async Task Exchange(NetworkStream stream, CancellationToken token,
-        int subheader, byte[] command, byte[] words)
+        int subheader, byte[] command, byte[] words, Action? beforeReply = null)
     {
         var header = new byte[subheader == 0x50 ? 9 : 13];
         await stream.ReadExactlyAsync(header, token);
@@ -154,6 +157,7 @@ public class McCompatibilityTests
         var body = new byte[command.Length + 2];
         await stream.ReadExactlyAsync(body, token);
         CollectionAssert.AreEqual(command, body[2..]);
+        beforeReply?.Invoke();
         header[0] |= 0x80;
         BinaryPrimitives.WriteUInt16LittleEndian(header.AsSpan(header.Length - 2), checked((ushort)(2 + words.Length)));
         await stream.WriteAsync(header.Concat(new byte[2]).Concat(words).ToArray(), token);

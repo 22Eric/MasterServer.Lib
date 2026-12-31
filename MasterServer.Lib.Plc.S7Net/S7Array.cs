@@ -69,6 +69,7 @@ namespace MasterServer.Lib.Plc.S7Net
         {
             if (!CanWrite(data) || !S7TypeHelper.IsValidRange<T>(Addr, DB, data.Length, out int start))
                 return false;
+            data = (T[])data.Clone();
             try
             {
                 return S7Connector.Instance.Execute((S7ConnectInfo)connection, plc =>

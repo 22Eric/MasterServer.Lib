@@ -1,6 +1,8 @@
 # MasterServer.Lib.Plc.ModbusRtu
 
-**Modbus RTU 串口主站 · 2.5.0 · .NET Standard 2.0**
+**Modbus RTU 串口主站 · 2.5.1 · .NET Standard 2.0**
+
+**2.5.1 修复**　读回核对串口、站号和字节序。数组写入的各分块与成功记录共用一份输入副本。请同时升级 Modbus、ModbusRtu 和核心库，旧 RTU 驱动缺少串口身份检查。
 
 分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
 
@@ -50,10 +52,10 @@ RTU 与 TCP 共用 Modbus 转换器。`BoolConvert`、`FloatConvert`、`IntConve
 ```bash
 dotnet new console -n ModbusRtuDemo -f net8.0
 cd ModbusRtuDemo
-dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.5.0
+dotnet add package MasterServer.Lib.Plc.ModbusRtu --version 2.5.1
 ```
 
-NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.5.0。
+NuGet 会一并还原 NModbus.Serial 3.0.83、`MasterServer.Lib.Plc.Modbus` 和 PLC 核心库。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.5.1。
 
 ## 2. 先在本机验证配置
 
@@ -203,4 +205,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.5.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.5.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/2.5.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.ModbusRtu/ContactOwners)

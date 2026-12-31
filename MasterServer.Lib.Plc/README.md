@@ -1,6 +1,8 @@
 # MasterServer.Lib.Plc
 
-**PLC 点位、连接与轮询 · 2.5.0 · .NET Standard 2.0**
+**PLC 点位、连接与轮询 · 2.5.1 · .NET Standard 2.0**
+
+**2.5.1 修复**　数组在写入前复制请求，编码、分块和成功记录共用该副本。复制期间请勿修改输入。轮询回调里单读子项可以更新缓存，父数组的首次有效读回仍独立比较。旧驱动直接调用 `UpdateDataItems` 只更新 `Local` 缓存，成功读取应调用 `CacheRead`。Modbus 读回同时核对站号和字节序。
 
 本包提供各协议共用的配置、单点、数组、采样和连接生命周期。下方示例在内存中模拟一次通信故障，无需设备。连接真实设备时直接安装对应驱动，NuGet 会自动带入本包。
 
@@ -37,7 +39,7 @@ connection.MaxPollingGroupLength = 32;
 
 ## 配置与读写
 
-支持 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.5.0。
+支持 XML 加载、离线校验和统一读取结果。请将核心库和使用的驱动统一升级至 2.5.1。
 
 ### 在编辑器里选择 API
 
@@ -136,12 +138,12 @@ if (state.WriteReadback == PlcWriteReadback.Mismatched)
 ```bash
 dotnet new console -n PlcDemo -f net8.0
 cd PlcDemo
-dotnet add package MasterServer.Lib.Plc --version 2.5.0
+dotnet add package MasterServer.Lib.Plc --version 2.5.1
 ```
 
 ## 连设备时选哪个包
 
-在项目目录中按下表选择协议包，版本统一使用 `2.5.0`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
+在项目目录中按下表选择协议包，版本统一使用 `2.5.1`。每个驱动的 NuGet README 都有可独立运行的 C# 和 XML 示例。
 
 | 设备 | NuGet 包 | 连接类型 | XML 模块名 |
 | --- | --- | --- | --- |
@@ -242,7 +244,7 @@ public sealed class Counter : DataItem<int>
 - 在回调外用 `await point.StopPollingAsync()` 等待在途采集结束。关闭配置时用 `await line.StopAsync()` 等待各节点停止并断开连接。释放订阅与节点，独立使用的连接由调用方执行 `connection.Disconnect()`。
 - `TimeOut` 单位为毫秒，默认 5000。`ReConnectSeconds` 单位为秒，默认 1。复用连接实例，失败后由后续操作触发重连。若需要记录故障，可让应用通过 `MasterServer.Lib.Logging.LogProvider` 接入自己的日志工厂。
 
-## 从旧版升级到 2.5.0
+## 从旧版升级到 2.5.1
 
 - 同步升级核心库和已使用的驱动。已有单连接 XML 可以继续省略 `ConnectionId`。多个连接时要逐个指定，例如下面的 XML 片段把 `Count` 绑定到第二台设备。显式传入连接的读写重载仍使用调用方指定的实例。
 
@@ -264,4 +266,4 @@ public sealed class Counter : DataItem<int>
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.5.0](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.5.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/2.5.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet](https://www.nuget.org/packages/MasterServer.Lib.Plc) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc/ContactOwners)

@@ -3,7 +3,6 @@ using McpXLib;
 using McpXLib.Enums;
 using Microsoft.Extensions.Logging;
 using System;
-using System.Linq;
 
 namespace MasterServer.Lib.Plc.Mc
 {
@@ -56,6 +55,7 @@ namespace MasterServer.Lib.Plc.Mc
             try
             {
                 var address = McAddressParser.ParseRange<T>(Addr, Length);
+                data = (T[])data.Clone();
                 return McConnector.Instance.Execute(connection, client =>
                 {
                     if (!WriteArrayToClient(client, address, data)) return false;
@@ -77,37 +77,37 @@ namespace MasterServer.Lib.Plc.Mc
 
             if (type == typeof(bool))
             {
-                client.BatchWriteBool(address.Prefix, address.Address, data.Cast<bool>().ToArray());
+                client.BatchWriteBool(address.Prefix, address.Address, (bool[])(object)data);
                 return true;
             }
             else if (type == typeof(short))
             {
-                client.BatchWriteInt16(address.Prefix, address.Address, data.Cast<short>().ToArray());
+                client.BatchWriteInt16(address.Prefix, address.Address, (short[])(object)data);
                 return true;
             }
             else if (type == typeof(ushort))
             {
-                client.BatchWriteUInt16(address.Prefix, address.Address, data.Cast<ushort>().ToArray());
+                client.BatchWriteUInt16(address.Prefix, address.Address, (ushort[])(object)data);
                 return true;
             }
             else if (type == typeof(int))
             {
-                client.BatchWriteInt32(address.Prefix, address.Address, data.Cast<int>().ToArray());
+                client.BatchWriteInt32(address.Prefix, address.Address, (int[])(object)data);
                 return true;
             }
             else if (type == typeof(uint))
             {
-                client.BatchWriteUInt32(address.Prefix, address.Address, data.Cast<uint>().ToArray());
+                client.BatchWriteUInt32(address.Prefix, address.Address, (uint[])(object)data);
                 return true;
             }
             else if (type == typeof(float))
             {
-                client.BatchWriteSingle(address.Prefix, address.Address, data.Cast<float>().ToArray());
+                client.BatchWriteSingle(address.Prefix, address.Address, (float[])(object)data);
                 return true;
             }
             else if (type == typeof(double))
             {
-                client.BatchWriteDouble(address.Prefix, address.Address, data.Cast<double>().ToArray());
+                client.BatchWriteDouble(address.Prefix, address.Address, (double[])(object)data);
                 return true;
             }
 

@@ -51,6 +51,8 @@ namespace MasterServer.Lib.Plc.Modbus
             ushort width = converter.GetLength();
             if (!ModbusTransfer.TryRange(Addr, data.Length, width, out var start)) return false;
             byte slave = byte.Parse(conn.SlaveId);
+            // 所有分块、编码和写入记录使用同一份请求数据。
+            data = (T[])data.Clone();
             if (typeof(T) == typeof(bool))
             {
                 return conn.Session.Execute(() =>

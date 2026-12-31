@@ -1,6 +1,8 @@
 # MasterServer.Lib.Plc.Mc
 
-**三菱 MC 协议客户端 · 2.5.0 · .NET Standard 2.0**
+**三菱 MC 协议客户端 · 2.5.1 · .NET Standard 2.0**
+
+**2.5.1 修复**　数组在进入会话前复制输入，发送数据与成功记录使用同一份副本。写入前缀只记录对应位置，保留已有缓存。轮询回调里单读子项不会影响父数组首次有效读回的判断。
 
 分组轮询按点位恢复启动时的执行上下文。同一段的 `Samples` 共享主机读取结束时间 `ReadCompletedAt`，`Timestamp` 仍表示逐点创建样本的时间。
 
@@ -48,12 +50,12 @@ TCP 二进制帧下，同一连接、相同类型和周期的连续 D 区数值�
 ```bash
 dotnet new console -n McDemo -f net8.0
 cd McDemo
-dotnet add package MasterServer.Lib.Plc.Mc --version 2.5.0
+dotnet add package MasterServer.Lib.Plc.Mc --version 2.5.1
 ```
 
-本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.5.0。
+本版依赖 PLC 核心库和 McpX 0.13.0。已有项目只需执行最后一条命令。若已直接引用 PLC 核心库，请同步升级到 2.5.1。
 
-### 从 2.2.0 升级到 2.5.0
+### 从 2.2.0 升级到 2.5.1
 
 本版依赖 [McpX 0.13.0](https://www.nuget.org/packages/McpX/0.13.0)。原有 XML、点位、数组和轮询调用不变。正常读写会自动建立连接。如果只想提前建立会话或查看规范化的帧名称，可以在下方示例的 `--read` 分支中、第一次读取前加入以下代码。2.2.0 尚无这两个方法。
 
@@ -207,4 +209,4 @@ dotnet run -- --watch
 
 ---
 
-维护者 [dengjianhua](https://github.com/22Eric) · [NuGet 2.5.0](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.5.0) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/2.5.0/ContactOwners)
+维护者 [dengjianhua](https://github.com/22Eric) · [NuGet](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc) · [私下报告安全问题](https://www.nuget.org/packages/MasterServer.Lib.Plc.Mc/ContactOwners)
